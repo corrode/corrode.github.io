@@ -31,6 +31,9 @@
     --accent-line: #{$brightScnd};
     --shadow: #{rgba($darkBgrd, .2)};
     --mono: #{$fontMono};
+    --syntax-keyword: #a31631;
+    --syntax-number: #805000;
+    --syntax-string: #28653c;
     color: var(--ink);
     font-size: 1rem;
     line-height: 1.5;
@@ -47,6 +50,9 @@
         --accent-hover: #{$brightBgrdScnd};
         --accent-soft: #{rgba($brightBgrd, .1)};
         --accent-line: #{$brightBgrd};
+        --syntax-keyword: #{$brightBgrd};
+        --syntax-number: #{$brightBgrdScnd};
+        --syntax-string: #9bc58e;
         color-scheme: dark;
     }
 
@@ -61,7 +67,7 @@
     [hidden] { display: none !important; }
     :focus-visible { outline: 2px solid var(--accent-line); outline-offset: 3px; }
     .page { max-width: 1600px; margin: 0 auto; padding: 0 32px; }
-    .icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
+    .icon { filter: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; }
     .icon-sm { width: 15px; height: 15px; }
     .icon-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 6px; border-radius: 5px; color: var(--muted); }
     .icon-btn:hover { background: var(--soft); color: var(--ink); }
@@ -102,7 +108,7 @@
         .site-header { padding: 24px 0 16px; }
     }
 
-    .workspace { display: grid; grid-template-columns: minmax(0,var(--sequence-share,55fr)) 24px minmax(0,var(--code-share,45fr)); gap: 0; padding: 26px 0 36px; align-items: start; }
+    .workspace { display: grid; grid-template-columns: minmax(0,var(--sequence-share,50fr)) 24px minmax(0,var(--code-share,50fr)); gap: 0; padding: 26px 0 36px; align-items: start; }
     .sequence-panel { min-width: 0; }
     .panel-divider {
       position: relative; align-self: stretch; cursor: col-resize; touch-action: none;
@@ -247,10 +253,13 @@
     .code-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 19px; }
     .code-snippet { position: relative; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; }
     .code-snippet .rust-code { border: 0; padding-top: 48px; }
-    #copy-code-btn { position: absolute; top: 7px; right: 7px; z-index: 1; background: var(--paper); }
+    #copy-code-btn { position: absolute; top: 12px; right: 24px; z-index: 1; background: var(--paper); }
     #copy-code-btn:hover { background: var(--soft); }
     .rust-code { padding: 15px 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 7px; font: .75rem/1.85 var(--mono); color: var(--ink); overflow: auto; max-height: 340px; tab-size: 2; white-space: pre; }
-    .syntax-keyword,.syntax-number { color: var(--accent); }
+    .syntax-keyword { color: var(--syntax-keyword); }
+    .syntax-number { color: var(--syntax-number); }
+    .syntax-string { color: var(--syntax-string); }
+    .syntax-comment { color: var(--muted); }
     .doc-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 7px; margin-bottom: 13px; }
     .doc-title { margin: 0; font: 500 1rem/1.5 var(--mono); letter-spacing: -.025em; overflow-wrap: anywhere; }
     .doc-summary { color: var(--ink); font-size: .875rem; line-height: 1.6; margin: 0 0 13px; }

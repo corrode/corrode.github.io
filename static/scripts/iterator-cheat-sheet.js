@@ -1629,7 +1629,7 @@ assert_eq!(total, 10);`,
   }, true);
 
   const divider = $('panel-divider'), workspace = divider.parentElement;
-  let split = 55;
+  let split = 50;
   function setSplit(value) {
     split = Math.max(35, Math.min(70, value));
     workspace.style.setProperty('--sequence-share', split + 'fr');
@@ -1637,11 +1637,7 @@ assert_eq!(total, 10);`,
     divider.setAttribute('aria-valuenow', String(Math.round(split)));
     divider.setAttribute('aria-valuetext', Math.round(split) + '% sequence');
   }
-  function saveSplit() { try { localStorage.setItem('iterator-atlas-split', String(split)); } catch (_) {} }
-  try {
-    const saved = Number(localStorage.getItem('iterator-atlas-split'));
-    if (saved >= 35 && saved <= 70) setSplit(saved);
-  } catch (_) {}
+  setSplit(50);
   divider.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
     hideHelp(); divider.setPointerCapture(event.pointerId);
@@ -1655,12 +1651,12 @@ assert_eq!(total, 10);`,
   divider.addEventListener('pointerup', event => {
     if (divider.hasPointerCapture(event.pointerId)) divider.releasePointerCapture(event.pointerId);
   });
-  divider.addEventListener('lostpointercapture', () => { workspace.classList.remove('resizing'); saveSplit(); });
+  divider.addEventListener('lostpointercapture', () => { workspace.classList.remove('resizing'); });
   divider.addEventListener('keydown', event => {
     const keys = { ArrowLeft: split - 2, ArrowRight: split + 2, Home: 35, End: 70 };
     if (!Object.hasOwn(keys, event.key)) return;
-    event.preventDefault(); setSplit(keys[event.key]); saveSplit();
+    event.preventDefault(); setSplit(keys[event.key]);
   });
-  divider.addEventListener('dblclick', () => { setSplit(55); saveSplit(); });
+  divider.addEventListener('dblclick', () => { setSplit(50); });
   restore();render();
 })();
