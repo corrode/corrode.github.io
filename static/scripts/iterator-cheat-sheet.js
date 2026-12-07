@@ -1010,7 +1010,7 @@ assert_eq!(total, 10);`,
     consumer:{id:'collect',params:{target:'vec'}}
   };
   const state = {
-    config:clone(initialConfig), selected:{kind:'stage',index:0}, history:[], pinned:null,
+    config:clone(initialConfig), selected:{kind:'stage',index:0}, pinned:null,
     trace:{active:false,index:0}, picker:null
   };
   let evaluation, editTimer=null, toastTimer=null, modalFocus=null;
@@ -1060,19 +1060,13 @@ assert_eq!(total, 10);`,
   function restoreFocus(saved) {if(!saved)return;const el=$(saved.id);if(!el)return;try{el.focus({preventScroll:true});if(saved.start!==null&&el.setSelectionRange)el.setSelectionRange(saved.start,saved.end);}catch(_){}}
   function commit(mutator,message) {
     clearTimeout(editTimer);state.trace.active=false;state.trace.index=0;state.pinned=null;
-    state.history.push(clone(state.config));if(state.history.length>40)state.history.shift();
     const next=clone(state.config);mutator(next);state.config=next;closePicker(false);persist();render();if(message)toast(message);
-  }
-  function undo() {
-    if(!state.history.length)return;clearTimeout(editTimer);closePicker(false);
-    state.config=state.history.pop();state.trace.active=false;state.trace.index=0;state.pinned=null;persist();render();
   }
   function render() {
     const focus=rememberFocus();evaluation=R.evaluate(state.config);
     if(state.selected.kind==='stage'&&!state.config.stages[state.selected.index])state.selected={kind:'consumer'};
     state.trace.index=Math.min(state.trace.index,evaluation.trace.length);
     renderPipeline();renderCode();renderTrace();
-    $('undo-btn').disabled=!state.history.length;
     $('reset-btn').disabled=!state.config.stages.length;
     $('stage-count').textContent=state.config.stages.length+' adapter'+(state.config.stages.length===1?'':'s');
     restoreFocus(focus);if(state.pinned)highlight(state.pinned);observable();
@@ -1378,7 +1372,6 @@ assert_eq!(total, 10);`,
     switch(button.id){
       case 'picker-close':hideHelp();closePicker();break;
       case 'picker-add':applyCandidate();break;
-      case 'undo-btn':undo();break;
       case 'reset-btn':commit(c=>{c.stages=[];c.consumer=R.makeConsumer('collect',R.sources.find(s=>s.id===c.source.kind).itemType);state.selected={kind:'source'};});break;
       case 'trace-forward':step(1);break;
       case 'trace-backward':step(-1);break;
