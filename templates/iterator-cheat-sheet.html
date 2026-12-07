@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block meta %}
+<link rel="stylesheet" href="/iterator-cheat-sheet.css">
+{% endblock meta %}
+{% block content %}
+<div class="iterator-atlas">
+
+<div class="page">
+  <header class="site-header">
+    <h1>{{ page.title }}</h1>
+    <p class="intro">A visual guide to Rust iterators. <a href="/blog/iterators/">Read the article</a>.</p>
+  </header>
+
+  <noscript><p class="noscript">Enable JavaScript to edit and trace a pipeline. You can still read
+    <a href="/blog/iterators/">Thinking in Iterators</a> or the <a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html">Rust iterator reference</a>.</p></noscript>
+  <div class="workspace">
+    <section class="sequence-panel" id="sequence-panel" aria-labelledby="sequence-title">
+      <div class="sequence-heading">
+        <div class="sequence-title"><h2 class="list-row-title" id="sequence-title">Sequence</h2><span id="stage-count"></span></div>
+        <div class="sequence-actions">
+          <button class="button" id="trace-backward" aria-label="Previous step" title="Previous step" disabled><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Previous step</button>
+          <button class="button" id="trace-forward" aria-label="Next step" title="Next step"><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>Next step</button>
+          <button class="icon-btn" id="undo-btn" aria-label="Undo last edit" title="Undo last edit"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 10H4V5m.5 4.5a8 8 0 1 1-.2 6"/></svg></button>
+          <button class="icon-btn" id="reset-btn" aria-label="Clear adapters" title="Clear adapters"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg></button>
+        </div>
+      </div>
+      <div class="trace-controls" id="trace-controls" hidden>
+        <span id="trace-counter"></span>
+        <input id="trace-range" type="range" min="0" max="1" value="0" aria-label="Trace event">
+        <span id="trace-status" aria-live="polite"></span>
+        <span id="trace-readout"></span>
+      </div>
+      <div id="error-panel" aria-live="polite"></div>
+      <div id="pipeline"></div>
+    </section>
+    <div id="panel-divider" class="panel-divider" role="separator" tabindex="0"
+      aria-label="Resize sequence and Rust code panels" aria-orientation="vertical"
+      aria-controls="sequence-panel rust-panel" aria-valuemin="35" aria-valuemax="70" aria-valuenow="55"></div>
+    <aside class="side-panel" id="rust-panel" aria-label="Rust code">
+      <section class="code-section" aria-labelledby="code-title">
+        <div class="code-heading">
+          <h2 class="list-row-title" id="code-title">Rust</h2>
+        </div>
+        <div class="code-snippet">
+          <button class="icon-btn" id="copy-code-btn" aria-label="Copy Rust code" title="Copy code"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></button>
+          <pre class="rust-code"><code id="rust-code"></code></pre>
+        </div>
+      </section>
+
+    </aside>
+  </div>
+</div>
+<div class="picker" id="picker" role="dialog" aria-label="Add an adapter" hidden>
+  <div class="picker-search">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
+    <input id="picker-search" type="search" role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls="picker-list" aria-label="Search adapters" placeholder="Search adapters…" autocomplete="off" spellcheck="false">
+    <button class="icon-btn" id="picker-close" aria-label="Close method picker" title="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
+  </div>
+  <div class="picker-body">
+    <div id="picker-list" role="listbox" aria-label="Methods"></div>
+    <div id="picker-preview"></div>
+  </div>
+  <div class="picker-footer"><span id="picker-hint"></span><button class="button" id="picker-add">Add adapter</button></div>
+</div>
+<section class="method-help" id="method-help" aria-label="Method documentation" hidden>
+  <button class="icon-btn help-close" id="help-close" aria-label="Close method documentation">×</button>
+  <div id="help-content"></div>
+</section>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+  <div class="modal-card">
+    <div class="modal-head"><h2 class="list-row-title" id="modal-title">Rust code</h2><button class="icon-btn" id="modal-close" aria-label="Close dialog"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+<script id="initial-state" type="application/json">null</script>
+</div>
+<script src="/scripts/iterator-cheat-sheet.js"></script>
+{% endblock content %}
