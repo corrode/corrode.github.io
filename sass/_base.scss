@@ -7,19 +7,19 @@
 }
 
 @font-face {
-    font-family: "Reddit Sans";
+    font-family: "Instrument Sans";
     font-style: normal;
-    font-weight: 200 900;
+    font-weight: 400 700;
     font-display: swap;
-    src: url("/fonts/RedditSansVariable.woff2") format("woff2");
+    src: url("/fonts/InstrumentSansVariable.woff2") format("woff2");
 }
 
 @font-face {
-    font-family: "Reddit Sans";
+    font-family: "Instrument Sans";
     font-style: italic;
-    font-weight: 200 900;
+    font-weight: 400 700;
     font-display: swap;
-    src: url("/fonts/RedditSansVariable-Italic.woff2") format("woff2");
+    src: url("/fonts/InstrumentSansVariable-Italic.woff2") format("woff2");
 }
 
 @font-face {
@@ -104,7 +104,7 @@ body {
     color: $brightPrim;
     background-color: $brightBgrd;
     font-family:
-        "Reddit Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+        "Instrument Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
     font-size: 18px;
     line-height: 1.7;
 }
@@ -179,7 +179,7 @@ h3 {
 }
 
 h4 {
-    font-family: "Reddit Sans", Arial, sans-serif;
+    font-family: "Instrument Sans", Arial, sans-serif;
     font-weight: 600;
     margin-top: 40px;
     margin-bottom: 15px;
@@ -188,7 +188,7 @@ h4 {
 .callout-label {
     margin: 0;
     padding: 0;
-    font-family: "Reddit Sans", Arial, sans-serif;
+    font-family: "Instrument Sans", Arial, sans-serif;
     font-weight: 600;
 }
 
@@ -199,7 +199,7 @@ h4 {
 
 
 .compact-h3 h3 {
-    font-family: "Reddit Sans", Arial, sans-serif;
+    font-family: "Instrument Sans", Arial, sans-serif;
     font-size: 1em;
     margin-top: 40px;
     margin-bottom: 15px;
