@@ -9,6 +9,7 @@
   <header class="site-header">
     <h1>{{ page.title }}</h1>
     <p class="intro">A visual guide to Rust iterators. <a href="/blog/iterators/">Read the article</a>.</p>
+
   </header>
 
   <noscript><p class="noscript">Enable JavaScript to edit and trace a pipeline. You can still read
@@ -16,8 +17,12 @@
   <div class="workspace">
     <section class="sequence-panel" id="sequence-panel" aria-labelledby="sequence-title">
       <div class="sequence-heading">
-        <div class="sequence-title"><h2 class="list-row-title" id="sequence-title">Sequence</h2><span id="stage-count"></span></div>
+        <div class="sequence-title"><h2 class="list-row-title" id="sequence-title">Sequence</h2></div>
         <div class="sequence-actions">
+          <div class="preset-control">
+            <label for="pipeline-preset">Preset</label>
+            <select id="pipeline-preset" title="Replace the current pipeline with an example"><option value="" disabled selected>Choose a preset</option></select>
+          </div>
           <button class="button" id="trace-backward" aria-label="Previous step" title="Previous step" disabled><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Previous step</button>
           <button class="button" id="trace-forward" aria-label="Next step" title="Next step">Next step<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
           <button class="button" id="trace-start" title="Return to the beginning of the iteration without changing the pipeline" disabled>Back to start</button>
