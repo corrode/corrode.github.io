@@ -9,6 +9,7 @@ hero = "hero.svg"
 hero_classes = "invert"
 reviews = []
 resources = [
+    "[Interactive Iterator Cheat Sheet](/iterator-cheat-sheet/)",
     "[Rust Iterator Reference](https://doc.rust-lang.org/std/iter/trait.Iterator.html)",
     "[Iterator Tips and Tricks](https://blog.jetbrains.com/rust/2024/03/12/rust-iterators-beyond-the-basics-part-iii-tips-and-tricks/)",
 ]
@@ -58,6 +59,7 @@ similar. It was one of the few things I *profoundly* missed from Python &mdash;
 until I learned more about the philosophy behind Rust's iterator patterns.
 
 ## Enter Rust's Iterators
+
 
 Rust has a notion of *chainable operations* on iterators, forming a pipeline where
 each operation is applied to every element in sequence. Two of the most common
