@@ -150,6 +150,7 @@ I'm thankful to be featured in various podcasts and interviews. Here are some of
 
 From time to time I give talks about Rust and open-source software.
 
+- betterCode() Rust 2026, Online - Keynote: [Systems Design mit Rust und Agenten (German)](https://rust.bettercode.eu/veranstaltung-89665-se-0-systems-design-mit-rust-und-agenten.html)
 - code.talks 2025, Hamburg, Germany - [Rust Beyond The Hype](https://www.youtube.com/watch?v=AkBnXrKmcvw)
 - Softwerkskammer Cologne Meetup - [Testing in Rust](https://www.meetup.com/softwerkskammer-koln/events/300415441/)
 - inovex Meetup Cologne, Germany - [Rust in Production](https://speakerdeck.com/mre/rust-in-production)
