@@ -8,7 +8,8 @@
     { id: 'numbers', label: 'Numbers', itemType: 'i32', defaultInput: '1, 2, 3, 4, 5, 6, 7, 8', placeholder: '1, 2, 3, 4, 5, 6, 7, 8' },
     { id: 'words', label: 'Words', itemType: '&str', defaultInput: 'rust, iterators, are, lazy', placeholder: 'rust, iterators, are, lazy' },
     { id: 'nested', label: 'Nested lists', itemType: 'Vec<i32>', defaultInput: '[[1, 2], [], [3, 4], [5]]', placeholder: '[[1, 2], [], [3, 4], [5]]' },
-    { id: 'options', label: 'Options', itemType: 'Option<i32>', defaultInput: '[Some(1), None, Some(2), None, Some(3)]', placeholder: '[Some(1), None, Some(2)]' }
+    { id: 'options', label: 'Options', itemType: 'Option<i32>', defaultInput: '[Some(1), None, Some(2), None, Some(3)]', placeholder: '[Some(1), None, Some(2)]' },
+        { id: 'results', label: 'Results', itemType: 'Result<i32, &str>', defaultInput: '[Ok(1), Ok(2), Err("invalid"), Ok(4)]', placeholder: '[Ok(1), Err("invalid"), Ok(2)]' }
   ];
   const option = (value, label) => ({ value, label });
   const numberParam = (key, label, value, min = 0, max = 64) => ({ key, label, type: 'number', default: value, min, max });
@@ -36,7 +37,7 @@
   ];
   const consumer = (id, name, category, summary, detail, signature, params = [], receiver = 'self') => ({ id, name, category, summary, detail, signature, params, receiver, docs: DOCS + id });
   const consumers = [
-    consumer('collect', 'collect', 'Collect', 'Build a collection or a String.', 'The destination implements FromIterator<Item>. Vec preserves order and duplicates; BTreeSet sorts and deduplicates. Collecting strings into String concatenates them without separators.', 'collect::<B>() where B: FromIterator<Item>', [{ key: 'target', label: 'Destination', type: 'select', default: 'vec', options: [option('vec', 'Vec<_>'), option('btreeset', 'BTreeSet<_>'), option('string', 'String')] }]),
+    consumer('collect', 'collect', 'Collect', 'Build a collection or a String.', 'The destination implements FromIterator<Item>. Vec preserves order and duplicates; BTreeSet sorts and deduplicates. Collecting strings into String concatenates them without separators. Vec<Result<_, _>> keeps every result; Result<Vec<_>, _> stops at the first Err or returns Ok with all successful values.', 'collect::<B>() where B: FromIterator<Item>', [{ key: 'target', label: 'Destination', type: 'select', default: 'vec', options: [option('vec', 'Vec<_>'), option('btreeset', 'BTreeSet<_>'), option('string', 'String'), option('result', 'Result<Vec<_>, _>')] }]),
     consumer('sum', 'sum', 'Reduce', 'Add all items.', 'Consumes the iterator and combines its items through Sum. The numeric examples use zero for an empty iterator.', 'sum::<Item>()'),
     consumer('product', 'product', 'Reduce', 'Multiply all items.', 'Consumes the iterator and combines its items through Product. The numeric examples use one for an empty iterator.', 'product::<Item>()'),
     consumer('fold', 'fold', 'Reduce', 'Accumulate from an explicit seed.', 'The accumulator starts with the supplied initial value. The closure receives (Acc, Item) and returns Acc. The accumulator type may differ from Item. This example adds numbers.', 'fold(init, FnMut(Acc, Item) → Acc)', [numberParam('seed', 'Initial accumulator', 0, -1000, 1000)]),
@@ -77,6 +78,10 @@
   }
   function innerType(type, wrapper) {
     return type.startsWith(wrapper + '<') && type.endsWith('>') ? type.slice(wrapper.length + 1, -1) : null;
+  }
+  function resultTypes(type) {
+    const inner = innerType(type, 'Result');
+    return inner ? splitTuple('(' + inner + ')') : null;
   }
   function checked(value, type, stageIndex) {
     if (!Number.isSafeInteger(value)) throw new ModelError('This calculation exceeds the simulator’s exact integer range. Rust may have a different target-dependent range.', stageIndex, 'range');
@@ -136,6 +141,25 @@
       } else values = raw ? raw.split(',').map(s => s.trim()) : [];
       if (!Array.isArray(values)) throw new ModelError('Expected an array of words.', -1, 'input');
       values = values.map(validateString);
+    } else if (sourceId === 'results') {
+      const invalid = () => new ModelError('Use Ok(number) or Err("message"), for example [Ok(1), Err("invalid"), Ok(2)]. Error messages use JSON string escapes.', -1, 'input');
+      let items = raw;
+      if (items.startsWith('[')) {
+        if (!items.endsWith(']')) throw invalid();
+        items = items.slice(1, -1).trim();
+      }
+      values = [];
+      while (items) {
+        const match = /^(?:Ok\(\s*([+-]?\d[\d_]*)\s*\)|Err\(\s*("(?:[^"\\\x00-\x1f]|\\.)*")\s*\))\s*(,|$)/.exec(items);
+        if (!match) throw invalid();
+        if (match[1] !== undefined) values.push({ Ok: numericList([Number(match[1].replace(/_/g, ''))])[0] });
+        else {
+          let text;
+          try { text = JSON.parse(match[2]); } catch (_) { throw invalid(); }
+          values.push({ Err: validateString(text) });
+        }
+        items = items.slice(match[0].length).trim();
+      }
     } else if (sourceId === 'options') {
       const invalid = () => new ModelError('Use Some(number) or None, for example [Some(1), None, Some(2)].', -1, 'input');
       let items = raw;
@@ -179,31 +203,56 @@
         if (['double', 'add_one', 'square', 'negate', 'abs'].includes(o.value)) o.label += ' inside Some';
       });
     }
-    if (innerType(itemType, 'Option') && params.some(p => p.key === 'predicate')) {
-      const predicate = params.find(p => p.key === 'predicate');
-      predicate.options = [option('is_some', 'is Some'), option('is_none', 'is None')];
-      predicate.default = 'is_some';
+    const predicate = params.find(p => p.key === 'predicate');
+    if (predicate && !isNumeric(itemType)) {
+      if (innerType(itemType, 'Option')) {
+        predicate.options = [option('is_some', 'is Some'), option('is_none', 'is None')];
+      } else if (resultTypes(itemType)) {
+        predicate.options = [option('is_ok', 'is Ok'), option('is_err', 'is Err')];
+      } else if (isWord(itemType) || innerType(itemType, 'Vec')) {
+        predicate.options = [option('not_empty', 'is not empty'), option('empty', 'is empty')];
+        if (isWord(itemType)) {
+          predicate.options.push(option('contains', 'contains…'), option('starts_with', 'starts with…'), option('ends_with', 'ends with…'), option('text_eq', 'equals…'), option('chars_gt', 'Unicode scalar count greater than…'));
+          params.push({ key: 'text', label: 'Text', type: 'text', default: 'r', hidden: !['contains', 'starts_with', 'ends_with', 'text_eq'].includes(current.predicate) });
+        } else {
+          predicate.options.push(option('len_gt', 'item count greater than…'));
+        }
+        params.find(p => p.key === 'value').min = 0;
+      } else if (itemType === 'bool') {
+        predicate.options = [option('is_true', 'is true'), option('is_false', 'is false')];
+      } else {
+        predicate.options = [];
+      }
+      predicate.default = predicate.options[0]?.value || '';
     }
-    if (id === 'collect') params[0].options = params[0].options.filter(o => o.value !== 'string' || isWord(itemType));
+    if (id === 'collect') {
+      params[0].options = params[0].options.filter(o => (o.value !== 'string' || isWord(itemType)) && (o.value !== 'result' || resultTypes(itemType)));
+      if (resultTypes(itemType)) params[0].options.find(o => o.value === 'vec').label = 'Vec<Result<_, _>>';
+    }
     for (const p of params) if (p.type === 'number' && itemType === 'usize' && p.min < 0) p.min = 0;
     if (params.some(p => p.key === 'value')) {
       const pred = current.predicate ?? params.find(p => p.key === 'predicate').default;
-      params.find(p => p.key === 'value').hidden = !['gt', 'lt', 'eq'].includes(pred);
+      params.find(p => p.key === 'value').hidden = !['gt', 'lt', 'eq', 'chars_gt', 'len_gt'].includes(pred);
     }
     return params;
+  }
+  function predicateCompatibility(type) {
+    const ok = getParams('filter', type).find(p => p.key === 'predicate').options.length > 0;
+    return { ok, reason: ok ? '' : 'These predicate presets do not support Item = ' + type + '. Map to a supported item type first.' };
   }
   function canAdd(id, itemType = 'i32') {
     if (!adapterById[id]) return { ok: false, reason: 'Unknown adapter.' };
     if (id === 'map' && !(isNumeric(itemType) || isWord(itemType) || splitTuple(itemType) || innerType(itemType, 'Option'))) return { ok: false, reason: 'These map examples accept numbers, words, tuples, or options. Try flatten first.' };
     if (id === 'flatten' && !(innerType(itemType, 'Vec') || innerType(itemType, 'Option'))) return { ok: false, reason: 'flatten needs iterable items, such as Vec<i32> or Option<i32>.' };
     if (innerType(itemType, 'Option') && ['filter', 'filter_map', 'flat_map', 'take_while', 'skip_while'].includes(id)) return { ok: true, reason: '' };
-    if (['filter', 'filter_map', 'flat_map', 'take_while', 'skip_while', 'scan', 'chain'].includes(id) && !isNumeric(itemType)) return { ok: false, reason: 'This example needs numeric items; current Item is ' + itemType + '.' };
+    if (['filter', 'take_while', 'skip_while'].includes(id)) return predicateCompatibility(itemType);
+    if (['filter_map', 'flat_map', 'scan', 'chain'].includes(id) && !isNumeric(itemType)) return { ok: false, reason: 'This example needs numeric items; current Item is ' + itemType + '.' };
     return { ok: true, reason: '' };
   }
   function canConsume(id, itemType = 'i32') {
     if (!consumerById[id]) return { ok: false, reason: 'Unknown terminal method.' };
-    if (innerType(itemType, 'Option') && ['any', 'all', 'find', 'position', 'partition'].includes(id)) return { ok: true, reason: '' };
-    if (['sum', 'product', 'fold', 'reduce', 'any', 'all', 'find', 'position', 'partition'].includes(id) && !isNumeric(itemType)) return { ok: false, reason: 'This example needs numeric items; current Item is ' + itemType + '.' };
+    if (['any', 'all', 'find', 'position', 'partition'].includes(id)) return predicateCompatibility(itemType);
+    if (['sum', 'product', 'fold', 'reduce'].includes(id) && !isNumeric(itemType)) return { ok: false, reason: 'This example needs numeric items; current Item is ' + itemType + '.' };
     return { ok: true, reason: '' };
   }
   function makeMethod(id, type, isConsumer) {
@@ -216,6 +265,7 @@
   function resolveParams(method, type, stageIndex) {
     const params = Object.assign({}, makeMethod(method.id, type, !!consumerById[method.id]).params, method.params || {});
     for (const p of getParams(method.id, type, params)) {
+      if (p.key === 'text') params[p.key] = validateString(params[p.key]);
       if (p.type === 'number') params[p.key] = intParam(params[p.key], p.label, p.min, p.max, stageIndex);
       if (p.type === 'select' && !p.options.some(o => o.value === params[p.key])) throw new ModelError('The selected ' + p.label.toLowerCase() + ' is not supported for Item = ' + type + '. Choose a compatible option.', stageIndex, 'type');
     }
@@ -239,6 +289,8 @@
   }
   function formatValue(value, type = '') {
     if (type === '()') return '()';
+    const result = resultTypes(type);
+    if (result) return Object.hasOwn(value, 'Ok') ? 'Ok(' + formatValue(value.Ok, result[0]) + ')' : 'Err(' + formatValue(value.Err, result[1]) + ')';
     const opt = innerType(type, 'Option');
     if (opt) {
       if (value === null || value === undefined) return 'None';
@@ -259,6 +311,8 @@
     return String(value);
   }
   function rustValue(value, type) {
+    const result = resultTypes(type);
+    if (result) return Object.hasOwn(value, 'Ok') ? 'Ok(' + rustValue(value.Ok, result[0]) + ')' : 'Err(' + rustValue(value.Err, result[1]) + ')';
     const opt = innerType(type, 'Option');
     if (opt) return value === null ? 'None' : 'Some(' + rustValue(value, opt) + ')';
     const vec = innerType(type, 'Vec');
@@ -268,6 +322,18 @@
   }
   function predicate(value, params) {
     switch (params.predicate) {
+      case 'is_ok': return Object.hasOwn(value, 'Ok');
+      case 'is_err': return Object.hasOwn(value, 'Err');
+      case 'not_empty': return value.length !== 0;
+      case 'empty': return value.length === 0;
+      case 'contains': return value.includes(params.text);
+      case 'starts_with': return value.startsWith(params.text);
+      case 'ends_with': return value.endsWith(params.text);
+      case 'text_eq': return value === params.text;
+      case 'chars_gt': return Array.from(value).length > params.value;
+      case 'len_gt': return value.length > params.value;
+      case 'is_true': return value === true;
+      case 'is_false': return value === false;
       case 'is_some': return value !== null;
       case 'is_none': return value === null;
       case 'even': return value % 2 === 0;
@@ -282,6 +348,16 @@
   function predicateRust(params, borrowed) {
     const x = borrowed ? '*x' : 'x';
     switch (params.predicate) {
+      case 'is_ok': return 'x.is_ok()';
+      case 'is_err': return 'x.is_err()';
+      case 'not_empty': return '!x.is_empty()';
+      case 'empty': return 'x.is_empty()';
+      case 'contains': case 'starts_with': case 'ends_with': return 'x.' + params.predicate + '(' + rustString(params.text) + ')';
+      case 'text_eq': return x + ' == ' + rustString(params.text);
+      case 'chars_gt': return 'x.chars().count() > ' + params.value;
+      case 'len_gt': return 'x.len() > ' + params.value;
+      case 'is_true': return x;
+      case 'is_false': return '!' + x;
       case 'is_some': return 'x.is_some()';
       case 'is_none': return 'x.is_none()';
       case 'even': return x + ' % 2 == 0';
@@ -487,6 +563,11 @@
     return iter;
   }
   function compare(a, b, type) {
+    const result = resultTypes(type);
+    if (result) {
+      const aOk = Object.hasOwn(a, 'Ok'), bOk = Object.hasOwn(b, 'Ok');
+      return aOk !== bOk ? (aOk ? -1 : 1) : aOk ? compare(a.Ok, b.Ok, result[0]) : compare(a.Err, b.Err, result[1]);
+    }
     if (isNumeric(type) || type === 'bool') return a === b ? 0 : a < b ? -1 : 1;
     const opt = innerType(type, 'Option');
     if (opt) return a === null ? (b === null ? 0 : -1) : b === null ? 1 : compare(a, b, opt);
@@ -509,6 +590,15 @@
     let rust, resultType = type;
     switch (id) {
       case 'collect':
+        if (p.target === 'result') {
+          const [ok, error] = resultTypes(type);
+          resultType = 'Result<Vec<' + ok + '>, ' + error + '>';
+          rust = '.collect::<Result<Vec<_>, _>>()'; break;
+        }
+        if (p.target === 'vec' && resultTypes(type)) {
+          resultType = 'Vec<' + type + '>';
+          rust = '.collect::<Vec<Result<_, _>>>()'; break;
+        }
         resultType = p.target === 'vec' ? 'Vec<' + type + '>' : p.target === 'btreeset' ? 'BTreeSet<' + type + '>' : 'String';
         rust = p.target === 'vec' ? '.collect::<Vec<_>>()' : p.target === 'btreeset' ? '.collect::<std::collections::BTreeSet<_>>()' : '.collect::<String>()'; break;
       case 'sum': case 'product': rust = '.' + id + '::<' + type + '>()'; break;
@@ -546,7 +636,16 @@
       receive(token);
       const v = token.value, previousChosen = chosen;
       switch (id) {
-        case 'collect': values.push(v); collectedTokens.push(token); break;
+        case 'collect':
+          if (p.target === 'result') {
+            if (Object.hasOwn(v, 'Err')) {
+              chosen = v; shortCircuit = true;
+            } else {
+              values.push(v.Ok);
+              collectedTokens.push(makeToken(v.Ok, token.origins, token.id, resultTypes(itemType)[0]));
+            }
+          } else { values.push(v); collectedTokens.push(token); }
+          break;
         case 'sum': case 'fold': acc = checked(acc + v, itemType, index); break;
         case 'product': acc = checked(acc * v, itemType, index); break;
         case 'reduce': acc = count === 1 ? v : checked(acc + v, itemType, index); break;
@@ -581,6 +680,10 @@
         }
         collectedTokens = unique;
         value = unique.map(token => token.value);
+      }
+      else if (p.target === 'result') {
+        value = chosen || { Ok: values };
+        if (chosen) collectedTokens = [];
       }
       else if (p.target === 'string') value = values.join('');
       else value = values;
@@ -695,7 +798,7 @@ assert_eq!(lengths, vec![4, 8]);`,
     signature: "fn filter<P>(self, predicate: P) -> Filter<Self, P>\nwhere Self: Sized, P: FnMut(&Self::Item) -> bool",
     behavior: "Yields each item whose predicate returns true, preserving its value, type, and relative order. One downstream request may inspect several upstream items before a match is found.",
     closure: "Borrows the item as &Item. With into_iter on Vec<i32>, the predicate sees &i32. With iter(), Item is &i32 and the predicate sees &&i32.",
-    caution: "The numeric predicates are editor presets. Rust can filter any item type using a suitable predicate.",
+    caution: "The editor offers type-specific predicate presets for numbers, strings, lists, options, results, and booleans. Rust can filter any item type using a suitable predicate.",
     example: `let kept = vec![1, 2, 3, 4].into_iter()
     .filter(|x| *x % 2 == 0)
     .collect::<Vec<_>>();
@@ -840,8 +943,8 @@ assert_eq!(totals, vec![2, 7, 10]);`,
   collect: {
     signature: "fn collect<B>(self) -> B\nwhere Self: Sized, B: FromIterator<Self::Item>",
     behavior: "Builds the chosen destination through FromIterator. Vec preserves order and duplicates; BTreeSet sorts and deduplicates; String concatenates compatible string-like items without a separator. Type annotations or turbofish syntax choose the destination.",
-    empty: "The editor's empty results are [], an empty set, or an empty String, depending on the destination.",
-    caution: "Collect is more general than collections: collecting Result or Option items can stop at an error or None. Those destinations are documented in Rust but not simulated here.",
+    empty: "Empty input produces an empty collection or String. Collecting into Result<Vec<_>, _> produces Ok([]).",
+    caution: "Vec<Result<_, _>> keeps every Ok and Err. Result<Vec<_>, _> returns the first Err without requesting later items, discarding earlier successes; with no errors it returns Ok containing all values. Collecting into Option is not simulated here.",
     example: `let unique = vec![3, 1, 3].into_iter()
     .collect::<std::collections::BTreeSet<_>>();
 assert_eq!(unique.into_iter().collect::<Vec<_>>(), vec![1, 3]);`,
@@ -1004,11 +1107,41 @@ assert_eq!(total, 10);`,
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const adapters = Object.fromEntries(R.adapters.map(d => [d.id,d]));
   const consumers = Object.fromEntries(R.consumers.map(d => [d.id,d]));
-  const initialConfig = {
-    source:{kind:'numbers',input:'1, 2, 3, 4, 5, 6, 7, 8'},
-    stages:[{id:'filter',params:{predicate:'even'}},{id:'map',params:{op:'double'}},{id:'take',params:{n:3}}],
-    consumer:{id:'collect',params:{target:'vec'}}
-  };
+  const presets = [
+    { id:'empty', label:'Empty — input → collect', config:{
+      source:{kind:'numbers',input:'1, 2, 3, 4, 5, 6, 7, 8'},
+      stages:[], consumer:{id:'collect',params:{target:'vec'}}
+    }},
+    { id:'nested', label:'Flatten, filter, and stop early', config:{
+      source:{kind:'nested',input:'[[1, 2, 3], [], [4, 5, 6], [7, 8, 9]]'},
+      stages:[{id:'flatten',params:{}},{id:'filter',params:{predicate:'even'}},{id:'map',params:{op:'double'}},{id:'take',params:{n:3}}],
+      consumer:{id:'collect',params:{target:'vec'}}
+    }},
+    { id:'words', label:'Filter and number words', config:{
+      source:{kind:'words',input:'rust, is, fast, and, fearless'},
+      stages:[{id:'filter',params:{predicate:'chars_gt',value:3}},{id:'map',params:{op:'uppercase'}},{id:'enumerate',params:{}}],
+      consumer:{id:'collect',params:{target:'vec'}}
+    }},
+    { id:'options', label:'Skip None and sum the rest', config:{
+      source:{kind:'options',input:'[Some(3), None, Some(7), None, Some(2)]'},
+      stages:[{id:'filter_map',params:{}}], consumer:{id:'sum',params:{}}
+    }},
+    { id:'running-total', label:'Running totals below a limit', config:{
+      source:{kind:'numbers',input:'2, 3, 5, 7, 11'},
+      stages:[{id:'scan',params:{seed:0}},{id:'take_while',params:{predicate:'lt',value:15}}],
+      consumer:{id:'collect',params:{target:'vec'}}
+    }},
+    { id:'results', label:'Stop at the first error', config:{
+      source:{kind:'results',input:'[Ok(1), Ok(2), Err("invalid"), Ok(4)]'},
+      stages:[], consumer:{id:'collect',params:{target:'result'}}
+    }},
+    { id:'partition', label:'Split words into two groups', config:{
+      source:{kind:'words',input:'rust, swift, ruby, go, python, perl'},
+      stages:[], consumer:{id:'partition',params:{predicate:'contains',text:'r'}}
+    }}
+  ];
+  const initialConfig = presets.find(preset=>preset.id==='nested').config;
+  const presetCode = new Map(presets.map(preset=>[R.evaluate(preset.config).code,preset.id]));
   const state = {
     config:clone(initialConfig), selected:{kind:'stage',index:0}, pinned:null,
     trace:{active:false,index:0}, picker:null
@@ -1067,7 +1200,8 @@ assert_eq!(total, 10);`,
     if(state.selected.kind==='stage'&&!state.config.stages[state.selected.index])state.selected={kind:'consumer'};
     state.trace.index=Math.min(state.trace.index,evaluation.trace.length);
     renderPipeline();renderCode();renderTrace();
-    $('stage-count').textContent=state.config.stages.length+' adapter'+(state.config.stages.length===1?'':'s');
+    $('pipeline-preset').value=evaluation.error?'':presetCode.get(evaluation.code)||'';
+
     restoreFocus(focus);if(state.pinned)highlight(state.pinned);observable();
   }
   function tokenText(token,type) {return R.formatValue(token.value,token.type||type||'');}
@@ -1091,14 +1225,14 @@ assert_eq!(total, 10);`,
         tokenHTML(token, evaluation.lastType, 'yielded result-token')
       ).join(', ') + ']').join(', ') + ')';
     }
-    if (evaluation.terminal.id !== 'collect') {
+    if (evaluation.terminal.id !== 'collect' || (evaluation.terminal.params.target === 'result' && Object.hasOwn(result.value, 'Err'))) {
       return result.resultToken
         ? tokenHTML(result.resultToken, result.type, 'yielded result-token')
         : '<span class="token yielded result-token">' + esc(result.display) + '</span>';
     }
     const target = evaluation.terminal.params.target;
     const string = target === 'string';
-    const [open, close] = string ? ['"', '"'] : target === 'btreeset' ? ['{', '}'] : ['[', ']'];
+    const [open, close] = string ? ['"', '"'] : target === 'btreeset' ? ['{', '}'] : target === 'result' ? ['Ok([', '])'] : ['[', ']'];
     return open + result.tokens.map(token => tokenHTML(token, evaluation.lastType, 'yielded result-token', '',
       string ? R.formatValue(token.value, token.type).slice(1, -1) : null
     )).join(string ? '' : ', ') + close;
@@ -1144,12 +1278,13 @@ assert_eq!(total, 10);`,
       const removed=trace?eventTokens(eventsAt(index,'drop')):(row?.removed||[]);
       const typeIn=row?.typeIn||evaluation.stages[index-1]?.typeOut||sourceType;
       const label=row?.rust||'.'+stage.id+'(…)';
-      html+='<section class="stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===index?'trace-active ':'')+'" id="stage-'+index+'" data-stage-row="'+index+'"><div class="stage-head"><button class="stage-selector" id="select-stage-'+index+'" data-select-stage="'+index+'" aria-label="Change '+stage.id+' at stage '+(index+1)+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><span class="stage-icon">'+(index+1)+'</span><code class="stage-title" title="'+esc(label)+'">'+esc(label)+'</code></button><span class="stage-type" title="Output Item">'+esc(row?.typeOut||'?')+'</span><div class="stage-actions"><button type="button" class="icon-btn stage-drag-handle" id="drag-stage-'+index+'" data-drag-stage="'+index+'" aria-label="Move '+stage.id+' at stage '+(index+1)+'" title="Drag to reorder, or use the up and down arrow keys" '+(state.config.stages.length<2?'disabled':'')+'>'+icon('grip')+'</button><button class="icon-btn" data-remove="'+index+'" aria-label="Remove '+stage.id+' at stage '+(index+1)+'" title="Remove adapter">'+icon('trash',true)+'</button></div></div>';
+            const fields=selected?paramsHTML(stage,typeIn,index):'';
+      html+='<section class="stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===index?'trace-active ':'')+'" id="stage-'+index+'" data-stage-row="'+index+'"><div class="stage-head adapter-head"><button class="stage-selector" id="select-stage-'+index+'" data-select-stage="'+index+'" aria-label="Change '+stage.id+' at stage '+(index+1)+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><span class="stage-icon">'+(index+1)+'</span><code class="stage-title" title="'+esc(label)+'">'+esc(label)+'</code></button>'+fields+'<span class="stage-type" title="Output Item">'+esc(row?.typeOut||'?')+'</span><div class="stage-actions"><button type="button" class="icon-btn stage-drag-handle" id="drag-stage-'+index+'" data-drag-stage="'+index+'" aria-label="Move '+stage.id+' at stage '+(index+1)+'" title="Drag to reorder, or use the up and down arrow keys" '+(state.config.stages.length<2?'disabled':'')+'>'+icon('grip')+'</button><button class="icon-btn" data-remove="'+index+'" aria-label="Remove '+stage.id+' at stage '+(index+1)+'" title="Remove adapter">'+icon('trash',true)+'</button></div></div>';
       html+='<div class="tokens">'+tokensHTML(output,row?.typeOut,'yielded',current?.tokenId,trace?'No items requested yet':row?'∅':'Type mismatch')+'</div>';
       if(removed.length)html+='<div class="removed"><span class="removed-label">not yielded</span>'+tokensHTML(removed,typeIn,'dropped',current?.tokenId)+'</div>';
       if(!trace&&row?.previewError)html+='<p class="stage-error">Preview stopped: '+esc(row.previewError)+'</p>';
       if(!trace&&row?.previewTruncated)html+='<p class="control-help">Preview limited to '+R.limits.preview+' items.</p>';
-      if(selected){const fields=paramsHTML(stage,typeIn,index);html+='<div class="stage-params">'+fields+'<div class="stage-actions"><button class="text-btn" data-move="-1" data-index="'+index+'" '+(!index?'disabled':'')+'>Earlier</button><button class="text-btn" data-move="1" data-index="'+index+'" '+(index===state.config.stages.length-1?'disabled':'')+'>Later</button></div></div>';}
+
       html+='</section>'+gapHTML(index+1);
     });
     const n=state.config.stages.length,selected=state.selected.kind==='consumer',done=eventsAt(n,'stop').length>0;
@@ -1306,12 +1441,12 @@ assert_eq!(total, 10);`,
   function positionPicker() {
     if(!state.picker||$('picker').hidden)return;
     const el=$('picker');
-    if(window.innerWidth<=720){el.style.left='12px';el.style.right='12px';el.style.top='auto';el.style.bottom='12px';return;}
+    if(window.innerWidth<=720){el.style.position='fixed';el.style.left='12px';el.style.right='12px';el.style.top='auto';el.style.bottom='12px';return;}
     const anchor=$(state.picker.anchorId);if(!anchor)return;
-    const rect=anchor.getBoundingClientRect(),width=Math.min(690,window.innerWidth-32),height=Math.min(el.offsetHeight||500,window.innerHeight-32);
-    el.style.right='auto';el.style.bottom='auto';
-    el.style.left=Math.max(16,Math.min(rect.left-12,window.innerWidth-width-16))+'px';
-    el.style.top=Math.max(16,Math.min(rect.bottom+8,window.innerHeight-height-16))+'px';
+    const rect=anchor.getBoundingClientRect(),width=el.offsetWidth;
+    el.style.position='absolute';el.style.right='auto';el.style.bottom='auto';
+    el.style.left=window.scrollX+Math.max(16,Math.min(rect.left,window.innerWidth-width-16))+'px';
+    el.style.top=window.scrollY+rect.bottom+8+'px';
   }
   function closePicker(restore=true) {
     hideHelp();
@@ -1367,7 +1502,7 @@ assert_eq!(total, 10);`,
       return;
     }
     const remove=target.closest('[data-remove]');if(remove){const i=Number(remove.dataset.remove);commit(c=>{c.stages.splice(i,1);state.selected=c.stages.length?{kind:'stage',index:Math.min(i,c.stages.length-1)}:{kind:'consumer'};});return;}
-    const move=target.closest('[data-move]');if(move&&!move.disabled){moveStage(Number(move.dataset.index),Number(move.dataset.index)+Number(move.dataset.move));return;}
+
     const button=target.closest('button');if(!button||button.disabled)return;
     switch(button.id){
       case 'picker-close':hideHelp();closePicker();break;
@@ -1381,7 +1516,12 @@ assert_eq!(total, 10);`,
   });
   document.addEventListener('change',event=>{
     const el=event.target;clearTimeout(editTimer);
-    if(el.id==='source-kind'){const s=R.sources.find(s=>s.id===el.value);commit(c=>{c.source={kind:s.id,input:s.defaultInput};c.stages=[];c.consumer=R.makeConsumer('collect',s.itemType);state.selected={kind:'source'};});}
+    if(el.id==='pipeline-preset'){
+      const preset=presets.find(p=>p.id===el.value);if(!preset)return;
+      commit(c=>{Object.assign(c,clone(preset.config));state.selected=c.stages.length?{kind:'stage',index:0}:{kind:'source'};},'Loaded '+preset.label+'.');
+      if(location.hash.startsWith('#p='))history.replaceState(null,'',location.pathname+location.search);
+    }
+    else if(el.id==='source-kind'){const s=R.sources.find(s=>s.id===el.value);commit(c=>{c.source={kind:s.id,input:s.defaultInput};c.stages=[];c.consumer=R.makeConsumer('collect',s.itemType);state.selected={kind:'source'};});}
     else if(el.id==='source-input'){const value=el.value;if(value!==state.config.source.input)commit(c=>{c.source.input=value;});}
     else if(el.dataset.param)editParam(el);
     else if(el.dataset.pickerParam)editPickerParam(el);
@@ -1651,5 +1791,6 @@ assert_eq!(total, 10);`,
     event.preventDefault(); setSplit(keys[event.key]);
   });
   divider.addEventListener('dblclick', () => { setSplit(50); });
+  $('pipeline-preset').innerHTML='<option value="" disabled>Custom pipeline</option>'+presets.map(preset=>'<option value="'+preset.id+'">'+esc(preset.label)+'</option>').join('');
   restore();render();
 })();
