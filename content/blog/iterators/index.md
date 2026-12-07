@@ -60,9 +60,6 @@ until I learned more about the philosophy behind Rust's iterator patterns.
 
 ## Enter Rust's Iterators
 
-Want to try these chains yourself? The [interactive iterator cheat
-sheet](/iterator-cheat-sheet/) lets you change the input, combine methods, and
-step through lazy evaluation.
 
 Rust has a notion of *chainable operations* on iterators, forming a pipeline where
 each operation is applied to every element in sequence. Two of the most common
