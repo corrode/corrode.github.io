@@ -76,12 +76,12 @@ class Generator:
 
     def font(self, name):
         if name not in self.fonts:
-            source = "InterVariable" if name == "Inter-Bold" else name
+            source = "RedditSansVariable" if name == "RedditSans-Bold" else name
             woff = self.tmp / f"{source}.woff2"
             shutil.copyfile(ROOT / "static/fonts" / woff.name, woff)
             run("woff2_decompress", woff)
             ttf = self.tmp / f"{name}.ttf"
-            if name == "Inter-Bold":
+            if name == "RedditSans-Bold":
                 run("fonttools", "varLib.instancer", woff.with_suffix(".ttf"),
                     "wght=700", "-o", ttf)
             self.fonts[name] = ttf
@@ -108,7 +108,7 @@ class Generator:
                 magick("-background", BG, ROOT / "static/social/default-template.svg", canvas)
                 for value, y in zip(("Friendly,", "professional", "Rust", "Consulting"),
                                     (85, 190, 295, 400)):
-                    text(value, "Inter-Bold", 76, 80, y)
+                    text(value, "RedditSans-Bold", 76, 80, y)
             elif path == "static/social/podcast.png":
                 prepare_svg(ROOT / "static/social/raw/podcast.svg", svg, 1200, 630, True)
                 magick("-background", BG, svg, canvas)
@@ -121,14 +121,14 @@ class Generator:
                     prepare_svg(ROOT / "static/codecrafters/logo.svg", svg, 260, 185)
                     magick("-background", "none", "-density", 144, svg, "-resize", "260x185", layer)
                     composite(canvas, [(layer, 0, 80, "north")])
-                    text("CodeCrafters", "Inter-Bold", 60, 0, 295, gravity="north")
+                    text("CodeCrafters", "RedditSans-Bold", 60, 0, 295, gravity="north")
                     tagline = "Learn Rust by building real systems"
                 else:
                     prepare_svg(ROOT / "static/svix/svix-brand.svg", svg, 440, 200)
                     magick("-background", "none", "-density", 144, svg, "-resize", "440x200", layer)
                     composite(canvas, [(layer, 0, 145, "north")])
                     tagline = "Webhooks your customers can rely on"
-                text(tagline, "Inter-Bold", 40, 0, 395, gravity="north")
+                text(tagline, "RedditSans-Bold", 40, 0, 395, gravity="north")
                 magick(canvas, "-fill", RED, "-draw", "rectangle 540,476 660,483", canvas)
                 text(f"corrode.dev/{partner}", "JetBrainsMono-Regular", 25, 0, 566,
                      "#685020", "north")
@@ -212,7 +212,7 @@ class Generator:
                 shutil.copyfile(ROOT / "static/social/podcast.png", output)
         else:
             text = self.tmp / "caption.png"
-            label(text, title, self.font("Inter-Bold"), 80, "#000000", width=670)
+            label(text, title, self.font("RedditSans-Bold"), 80, "#000000", width=670)
             composite(ROOT / "static/social/default-template.svg",
                       [(text, 80, 80, "northwest")], output)
         print(f"Generated {output.relative_to(ROOT)}")
