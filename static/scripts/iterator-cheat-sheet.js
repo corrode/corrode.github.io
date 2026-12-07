@@ -1067,7 +1067,6 @@ assert_eq!(total, 10);`,
     if(state.selected.kind==='stage'&&!state.config.stages[state.selected.index])state.selected={kind:'consumer'};
     state.trace.index=Math.min(state.trace.index,evaluation.trace.length);
     renderPipeline();renderCode();renderTrace();
-    $('reset-btn').disabled=!state.config.stages.length;
     $('stage-count').textContent=state.config.stages.length+' adapter'+(state.config.stages.length===1?'':'s');
     restoreFocus(focus);if(state.pinned)highlight(state.pinned);observable();
   }
@@ -1208,6 +1207,7 @@ assert_eq!(total, 10);`,
     const t=state.trace,current=t.index?evaluation.trace[t.index-1]:null,done=t.index>=evaluation.trace.length&&evaluation.trace.length>0;
     $('trace-forward').disabled=done||!!evaluation.error||!evaluation.trace.length;
     $('trace-backward').disabled=t.index===0||!!evaluation.error;
+    $('trace-start').disabled=t.index===0||!!evaluation.error;
     $('trace-controls').hidden=!t.active;
     $('trace-counter').textContent=t.index+' / '+evaluation.trace.length;
     $('trace-range').max=Math.max(1,evaluation.trace.length);$('trace-range').value=t.index;$('trace-range').disabled=!evaluation.trace.length;
@@ -1372,7 +1372,7 @@ assert_eq!(total, 10);`,
     switch(button.id){
       case 'picker-close':hideHelp();closePicker();break;
       case 'picker-add':applyCandidate();break;
-      case 'reset-btn':commit(c=>{c.stages=[];c.consumer=R.makeConsumer('collect',R.sources.find(s=>s.id===c.source.kind).itemType);state.selected={kind:'source'};});break;
+      case 'trace-start':step(-state.trace.index);break;
       case 'trace-forward':step(1);break;
       case 'trace-backward':step(-1);break;
       case 'copy-code-btn':case 'modal-copy-code':copyText(evaluation.code,'Rust code copied.').then(ok=>{if(!ok)showCode();});break;
