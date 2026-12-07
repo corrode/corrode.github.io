@@ -7,19 +7,19 @@
 }
 
 @font-face {
-    font-family: "Instrument Sans";
+    font-family: "Public Sans";
     font-style: normal;
-    font-weight: 400 700;
+    font-weight: 100 900;
     font-display: swap;
-    src: url("/fonts/InstrumentSansVariable.woff2") format("woff2");
+    src: url("/fonts/PublicSansVariable.woff2") format("woff2");
 }
 
 @font-face {
-    font-family: "Instrument Sans";
+    font-family: "Public Sans";
     font-style: italic;
-    font-weight: 400 700;
+    font-weight: 100 900;
     font-display: swap;
-    src: url("/fonts/InstrumentSansVariable-Italic.woff2") format("woff2");
+    src: url("/fonts/PublicSansVariable-Italic.woff2") format("woff2");
 }
 
 @font-face {
@@ -104,7 +104,7 @@ body {
     color: $brightPrim;
     background-color: $brightBgrd;
     font-family:
-        "Instrument Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+        "Public Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
     font-size: 18px;
     line-height: 1.7;
 }
@@ -179,7 +179,7 @@ h3 {
 }
 
 h4 {
-    font-family: "Instrument Sans", Arial, sans-serif;
+    font-family: "Public Sans", Arial, sans-serif;
     font-weight: 600;
     margin-top: 40px;
     margin-bottom: 15px;
@@ -188,7 +188,7 @@ h4 {
 .callout-label {
     margin: 0;
     padding: 0;
-    font-family: "Instrument Sans", Arial, sans-serif;
+    font-family: "Public Sans", Arial, sans-serif;
     font-weight: 600;
 }
 
@@ -199,7 +199,7 @@ h4 {
 
 
 .compact-h3 h3 {
-    font-family: "Instrument Sans", Arial, sans-serif;
+    font-family: "Public Sans", Arial, sans-serif;
     font-size: 1em;
     margin-top: 40px;
     margin-bottom: 15px;
