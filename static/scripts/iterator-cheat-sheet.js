@@ -1200,7 +1200,8 @@ assert_eq!(total, 10);`,
     if(state.selected.kind==='stage'&&!state.config.stages[state.selected.index])state.selected={kind:'consumer'};
     state.trace.index=Math.min(state.trace.index,evaluation.trace.length);
     renderPipeline();renderCode();renderTrace();
-    $('pipeline-preset').value=evaluation.error?'':presetCode.get(evaluation.code)||'';
+    const preset=presets.find(p=>p.id===presetCode.get(evaluation.code));
+    $('load-example').title='Load an example (replaces this pipeline). Current: '+(preset?.label||'Custom pipeline');
 
     restoreFocus(focus);if(state.pinned)highlight(state.pinned);observable();
   }
@@ -1257,7 +1258,7 @@ assert_eq!(total, 10);`,
   }
   function gapHTML(index) {
     if(state.config.stages.length>=R.limits.stages)return '';
-    return '<div class="insert-gap '+(index===state.config.stages.length?'is-last':'')+'"><button id="insert-'+index+'" class="insert-btn" data-insert="'+index+'" aria-label="Add an adapter'+(index?' after stage '+index:' before the first stage')+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" title="Add an adapter"><span class="insert-plus" aria-hidden="true">+</span><span class="insert-label">Add an adapter</span></button></div>';
+    return '<div class="insert-gap '+(index===state.config.stages.length?'is-last':'')+'"><button id="insert-'+index+'" class="insert-btn" data-insert="'+index+'" aria-label="Add an adapter'+(index?' after stage '+index:' before the first stage')+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false" title="Add an adapter"><span class="insert-plus" aria-hidden="true">+</span></button></div>';
   }
   function renderPipeline() {
     finishStageDrag(false);
@@ -1267,7 +1268,7 @@ assert_eq!(total, 10);`,
     const sourceType=source.itemType,readIds=new Set(eventsAt(-1,'yield').map(e=>e.tokenId));
     const error=evaluation.error;
     $('error-panel').innerHTML=error?'<div class="stage-error" role="alert"><strong>'+errorLabel(error)+'</strong> '+esc(error.message)+'</div>':'';
-    let html='<section class="stage source-stage '+(state.selected.kind==='source'?'selected ':'')+(trace&&current?.stageIndex===-1?'trace-active':'')+'" id="stage-source">';
+    let html='<section class="stage source-stage '+(state.selected.kind==='source'?'selected ':'')+(trace&&current?.stageIndex===-1?'trace-active':'')+'" id="stage-source" data-linked-stage="source">';
     html+='<div class="stage-head"><button class="stage-selector" id="select-source" data-select-stage="source" aria-pressed="'+(state.selected.kind==='source')+'"><span class="stage-title">Input</span></button><span class="stage-type">Vec&lt;'+esc(sourceType)+'&gt;</span></div>';
     html+='<div class="source-controls"><select id="source-kind" class="source-select" aria-label="Source data type">'+R.sources.map(s=>'<option value="'+s.id+'" '+(s.id===source.id?'selected':'')+'>'+s.label+'</option>').join('')+'</select><input id="source-input" class="source-input" value="'+esc(state.config.source.input)+'" placeholder="'+esc(source.placeholder)+'" aria-label="Example input values" autocomplete="off" spellcheck="false" maxlength="5000"></div>';
     html+='<div class="tokens">'+(evaluation.source.tokens.length?evaluation.source.tokens.map(t=>tokenHTML(t,sourceType,trace?(readIds.has(t.id)?'yielded':'pending'):'',current?.tokenId)).join(''):'<span class="empty-tokens">'+(error?.stageIndex===-1?'Check the input':'[]')+'</span>')+'</div>';
@@ -1278,8 +1279,8 @@ assert_eq!(total, 10);`,
       const removed=trace?eventTokens(eventsAt(index,'drop')):(row?.removed||[]);
       const typeIn=row?.typeIn||evaluation.stages[index-1]?.typeOut||sourceType;
       const label=row?.rust||'.'+stage.id+'(…)';
-            const fields=selected?paramsHTML(stage,typeIn,index):'';
-      html+='<section class="stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===index?'trace-active ':'')+'" id="stage-'+index+'" data-stage-row="'+index+'"><div class="stage-head adapter-head"><button class="stage-selector" id="select-stage-'+index+'" data-select-stage="'+index+'" aria-label="Change '+stage.id+' at stage '+(index+1)+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><span class="stage-icon">'+(index+1)+'</span><code class="stage-title" title="'+esc(label)+'">'+esc(label)+'</code></button>'+fields+'<span class="stage-type" title="Output Item">'+esc(row?.typeOut||'?')+'</span><div class="stage-actions"><button type="button" class="icon-btn stage-drag-handle" id="drag-stage-'+index+'" data-drag-stage="'+index+'" aria-label="Move '+stage.id+' at stage '+(index+1)+'" title="Drag to reorder, or use the up and down arrow keys" '+(state.config.stages.length<2?'disabled':'')+'>'+icon('grip')+'</button><button class="icon-btn" data-remove="'+index+'" aria-label="Remove '+stage.id+' at stage '+(index+1)+'" title="Remove adapter">'+icon('trash',true)+'</button></div></div>';
+      const fields=selected?paramsHTML(stage,typeIn,index):'';
+      html+='<section class="stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===index?'trace-active ':'')+'" id="stage-'+index+'" data-stage-row="'+index+'" data-linked-stage="'+index+'"><div class="stage-head adapter-head"><button class="stage-selector" id="select-stage-'+index+'" data-select-stage="'+index+'" aria-label="Change '+stage.id+' at stage '+(index+1)+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><span class="stage-icon">'+(index+1)+'</span><code class="stage-title" title="'+esc(label)+'">'+esc(label)+'</code></button>'+fields+'<span class="stage-type" title="Output Item">'+esc(row?.typeOut||'?')+'</span><div class="stage-actions"><button type="button" class="icon-btn stage-drag-handle" id="drag-stage-'+index+'" data-drag-stage="'+index+'" aria-label="Move '+stage.id+' at stage '+(index+1)+'" title="Drag to reorder, or use the up and down arrow keys" '+(state.config.stages.length<2?'disabled':'')+'>'+icon('grip')+'</button><button class="icon-btn" data-remove="'+index+'" aria-label="Remove '+stage.id+' at stage '+(index+1)+'" title="Remove adapter">'+icon('trash',true)+'</button></div></div>';
       html+='<div class="tokens">'+tokensHTML(output,row?.typeOut,'yielded',current?.tokenId,trace?'No items requested yet':row?'∅':'Type mismatch')+'</div>';
       if(removed.length)html+='<div class="removed"><span class="removed-label">not yielded</span>'+tokensHTML(removed,typeIn,'dropped',current?.tokenId)+'</div>';
       if(!trace&&row?.previewError)html+='<p class="stage-error">Preview stopped: '+esc(row.previewError)+'</p>';
@@ -1290,7 +1291,7 @@ assert_eq!(total, 10);`,
     const n=state.config.stages.length,selected=state.selected.kind==='consumer',done=eventsAt(n,'stop').length>0;
     const consumed=eventTokens(eventsAt(n,'consume'));
     const resultVisible=!trace||done;
-    html+='<section class="stage consumer-stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===n?'trace-active':'')+'" id="stage-consumer"><div class="stage-head"><button class="stage-selector" id="select-consumer" data-select-stage="consumer" aria-label="Change consuming operation" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><code class="stage-title" title="'+esc(evaluation.terminal?.rust||state.config.consumer.id)+'">'+esc(evaluation.terminal?.rust||'.'+state.config.consumer.id+'(…)')+'</code></button></div>';
+    html+='<section class="stage consumer-stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===n?'trace-active':'')+'" id="stage-consumer" data-linked-stage="consumer"><div class="stage-head"><button class="stage-selector" id="select-consumer" data-select-stage="consumer" aria-label="Change consuming operation" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><code class="stage-title" title="'+esc(evaluation.terminal?.rust||state.config.consumer.id)+'">'+esc(evaluation.terminal?.rust||'.'+state.config.consumer.id+'(…)')+'</code></button></div>';
     if(trace&&!done)html+='<div class="tokens">'+tokensHTML(consumed,evaluation.lastType,'yielded',current?.tokenId,'Waiting for the consumer')+'</div>';
     html+='<div class="result-value" id="result-value" aria-live="'+(trace?'off':'polite')+'">'+(error?'—':resultVisible?resultHTML():'…')+'</div><div class="result-type">'+esc(evaluation.result?.type||evaluation.terminal?.type||'')+'</div>';
     if(evaluation.result){const r=evaluation.result;html+='<p class="result-caption">'+(resultVisible?r.consumedCount+' item'+(r.consumedCount===1?'':'s')+' received'+(r.shortCircuit?' · short-circuited':'') : consumed.length+' item'+(consumed.length===1?'':'s')+' received so far')+'</p>';}
@@ -1305,14 +1306,26 @@ assert_eq!(total, 10);`,
     return out+esc(code.slice(cursor));
   }
   function codeWithHelp(code) {
-    return syntax(code).replace(/\b([a-z_]+)(?=\(|::)/g, name =>
-      name === 'into_iter' || Object.hasOwn(adapters, name) || Object.hasOwn(consumers, name)
-        ? '<button type="button" class="code-method" data-doc-method="' + name + '" aria-controls="method-help">' + name + '</button>' : name);
+    let index = 0;
+    return code.split('\n').map(line => {
+      let stage = null, name = null;
+      if (line.startsWith('    let input:')) stage = 'source';
+      else if (line.trim().startsWith('.into_iter()')) { stage = 'source'; name = 'into_iter'; }
+      else if (line.startsWith('        .') && index < state.config.stages.length) {
+        stage = String(index); name = state.config.stages[index++].id;
+      } else if (line.startsWith('    let result = iter')) { stage = 'consumer'; name = state.config.consumer.id; }
+      let html = syntax(line);
+      if (name) {
+        const at = line.indexOf('.' + name) + 1;
+        html = syntax(line.slice(0, at)) + '<button type="button" class="code-method" data-doc-method="' + name + '" data-select-context="' + stage + '" aria-haspopup="dialog" aria-controls="modal" aria-label="Documentation for ' + name + '">' + name + '</button>' + syntax(line.slice(at + name.length));
+      }
+      return '<span class="code-line"' + (stage === null ? '' : ' data-linked-stage="' + stage + '"') + '>' + html + '</span>';
+    }).join('\n');
   }
   function renderCode() {$('rust-code').innerHTML=codeWithHelp(evaluation.code||'// Resolve the input or type issue\n// to generate the Rust example.');$('copy-code-btn').disabled=!evaluation.code;}
   function methodContext(anchor) {
     if (anchor.dataset.pick && state.picker?.preview) return state.picker.preview.context;
-    const stage = anchor.dataset.selectStage;
+    const stage = anchor.dataset.selectStage ?? anchor.dataset.selectContext;
     const id = anchor.dataset.docMethod || (stage === 'source' ? 'source' : stage === 'consumer'
       ? state.config.consumer.id : state.config.stages[Number(stage)]?.id);
     if (!id) return null;
@@ -1325,8 +1338,9 @@ assert_eq!(total, 10);`,
       typeOut: source ? evaluation.source.type : row?.typeOut || (consumers[id] ? evaluation.terminal?.type : 'See signature'),
       docs: source ? 'https://doc.rust-lang.org/std/iter/trait.IntoIterator.html' : def?.docs };
   }
-  function renderDocs(ctx) {
-    const meta=Docs[ctx.id],def=adapters[ctx.id]||consumers[ctx.id];if(!meta)return;
+  function renderDocs(ctx, full=false) {
+    const meta=Docs[ctx.id],def=adapters[ctx.id]||consumers[ctx.id];if(!meta)return '';
+    if (!full) return '<strong><code>.'+esc(ctx.name)+'()</code></strong><p>'+esc(def?.summary||'Turn the input into an iterator.')+'</p><button class="text-btn" id="more-docs">Read more</button>';
     let html='<div class="doc-header"><h2 class="doc-title list-row-title">.'+esc(ctx.name)+'()</h2><a href="'+esc(ctx.docs)+'" target="_blank" rel="noopener noreferrer">Rust docs</a></div>';
     html+='<p class="doc-summary">'+esc(meta.behavior||def?.detail||'')+'</p><dl class="doc-facts"><div><dt>'+(ctx.source?'Source type':'Input Item')+'</dt><dd><code>'+esc(ctx.typeIn)+'</code></dd></div><div><dt>'+(ctx.consumer?'Returns':'Output Item')+'</dt><dd><code>'+esc(ctx.typeOut)+'</code></dd></div><div><dt>Receiver</dt><dd><code>'+esc(ctx.consumer?def.receiver||'self':'self')+'</code></dd></div></dl>';
     html+='<pre class="doc-signature"><code>'+esc(meta.signature)+'</code></pre>';
@@ -1335,8 +1349,22 @@ assert_eq!(total, 10);`,
     if(meta.caution)html+='<h3 class="doc-section">Notes</h3><p class="doc-detail">'+esc(meta.caution)+'</p>';
     if(meta.example)html+='<details class="doc-example-details"><summary>Example</summary><pre class="doc-example"><code>'+syntax(meta.example)+'</code></pre></details>';
     if(meta.related?.length)html+='<div class="doc-seealso"><span>See also</span> '+meta.related.map(id=>'<a href="https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.'+esc(id)+'" target="_blank" rel="noopener noreferrer"><code>'+esc(id)+'</code></a>').join(' ')+'</div>';
-    $('help-content').innerHTML=html;
+    return html;
   }
+
+  function highlightStage(stage) {
+    document.querySelectorAll('.iterator-atlas [data-linked-stage]').forEach(el => {
+      el.classList.toggle('linked-highlight', stage !== null && el.dataset.linkedStage === stage);
+    });
+  }
+  function linkedStage(target) { return target?.closest?.('[data-linked-stage]')?.dataset.linkedStage ?? null; }
+  for (const type of ['pointerover', 'focusin']) document.addEventListener(type, event => {
+    if (stageDrag?.active) return;
+    highlightStage(linkedStage(event.target));
+  });
+  for (const type of ['pointerout', 'focusout']) document.addEventListener(type, event => {
+    if (linkedStage(event.target) !== null) highlightStage(linkedStage(event.relatedTarget));
+  });
 
   function renderTrace() {
     const t=state.trace,current=t.index?evaluation.trace[t.index-1]:null,done=t.index>=evaluation.trace.length&&evaluation.trace.length>0;
@@ -1349,6 +1377,8 @@ assert_eq!(total, 10);`,
     const name=current?.stageIndex===-1?'Source':current?.stageIndex===state.config.stages.length?state.config.consumer.id:state.config.stages[current?.stageIndex]?.id;
     $('trace-status').textContent=current?(name||'Iterator')+': '+current.message:'The consumer requests the first item.';
     $('trace-readout').textContent=eventsAt(-1,'yield').length+' of '+evaluation.source.tokens.length+' source items visited · '+eventsAt(state.config.stages.length,'consume').length+' received';
+    const activeStage=!t.active||!current?null:current.stageIndex===-1?'source':current.stageIndex===state.config.stages.length?'consumer':String(current.stageIndex);
+    $('rust-code').querySelectorAll('[data-linked-stage]').forEach(el=>el.classList.toggle('trace-active',el.dataset.linkedStage===activeStage));
     observable();
   }
   function traceFrame() {renderPipeline();renderTrace();}
@@ -1478,12 +1508,30 @@ assert_eq!(total, 10);`,
       const field=document.createElement('textarea');field.value=text;field.style.cssText='position:fixed;opacity:0';document.body.append(field);field.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}field.remove();if(ok)toast(message);return ok;
     }
   }
-  function openModal(title,content) {closePicker(false);modalFocus=document.activeElement;$('modal-title').textContent=title;$('modal-body').innerHTML=content;$('modal').hidden=false;document.body.style.overflow='hidden';$('modal-close').focus();renderTrace();}
-  function closeModal() {$('modal').hidden=true;document.body.style.overflow='';if(modalFocus?.isConnected)modalFocus.focus();}
+  function openModal(title,content) {closePicker(false);finishStageDrag(false);modalFocus=document.activeElement;$('modal-title').textContent=title;$('modal-body').innerHTML=content;$('modal').hidden=false;document.body.style.overflow='hidden';$('modal-close').focus();renderTrace();}
+  function closeModal() {$('modal').hidden=true;document.body.style.overflow='';if(modalFocus?.isConnected)modalFocus.focus({preventScroll:true});}
+  function showExamples() {
+    const current=presetCode.get(evaluation.code);
+    const html='<p>Choose an example to replace the current pipeline.</p><div class="example-list">'+presets.map(preset=>{
+      const config=preset.config, source=R.sources.find(s=>s.id===config.source.kind);
+      const chain=config.stages.map(stage=>'.'+stage.id+'()').concat('.'+config.consumer.id+'()').join(' → ');
+      return '<button class="example-option" data-load-preset="'+preset.id+'"'+(current===preset.id?' aria-current="true"':'')+'><strong>'+esc(preset.label)+'</strong><span>'+esc(source.label)+' · '+esc(chain)+'</span></button>';
+    }).join('')+'</div>';
+    openModal('Load example',html);
+  }
   function showCode() {openModal('Rust','<pre class="rust-code"><code>'+syntax(evaluation.code)+'</code></pre><div class="modal-actions"><a class="button" href="https://play.rust-lang.org/?version=stable&mode=debug&edition=2021&code='+encodeURIComponent(evaluation.code)+'" target="_blank" rel="noopener noreferrer">Open Rust Playground</a><button class="button" id="modal-copy-code">Copy code</button></div>');}
 
   document.addEventListener('click',event=>{
     const target=event.target;
+    if(target.closest('#more-docs')){const context=helpAnchor&&methodContext(helpAnchor);if(context){const origin=helpAnchor;openModal('.'+context.name+'()',renderDocs(context,true));modalFocus=origin;}return;}
+    const example=target.closest('[data-load-preset]');
+    if(example){
+      const preset=presets.find(p=>p.id===example.dataset.loadPreset);if(!preset)return;
+      closeModal();
+      commit(c=>{Object.assign(c,clone(preset.config));state.selected=c.stages.length?{kind:'stage',index:0}:{kind:'source'};},'Loaded '+preset.label+'.');
+      if(location.hash.startsWith('#p='))history.replaceState(null,'',location.pathname+location.search);
+      return;
+    }
     if (!target.closest('#method-help,[data-doc-method],[data-select-stage],[data-pick]')) hideHelp();
     if(state.picker&&!target.closest('#picker,[data-insert],#method-help'))closePicker(false);
     const token=target.closest('#pipeline [data-origins]');if(token){const origins=JSON.parse(token.dataset.origins);state.pinned=JSON.stringify(state.pinned)===JSON.stringify(origins)?null:origins;highlight(state.pinned);return;}
@@ -1505,6 +1553,7 @@ assert_eq!(total, 10);`,
 
     const button=target.closest('button');if(!button||button.disabled)return;
     switch(button.id){
+      case 'load-example':showExamples();break;
       case 'picker-close':hideHelp();closePicker();break;
       case 'picker-add':applyCandidate();break;
       case 'trace-start':step(-state.trace.index);break;
@@ -1516,12 +1565,7 @@ assert_eq!(total, 10);`,
   });
   document.addEventListener('change',event=>{
     const el=event.target;clearTimeout(editTimer);
-    if(el.id==='pipeline-preset'){
-      const preset=presets.find(p=>p.id===el.value);if(!preset)return;
-      commit(c=>{Object.assign(c,clone(preset.config));state.selected=c.stages.length?{kind:'stage',index:0}:{kind:'source'};},'Loaded '+preset.label+'.');
-      if(location.hash.startsWith('#p='))history.replaceState(null,'',location.pathname+location.search);
-    }
-    else if(el.id==='source-kind'){const s=R.sources.find(s=>s.id===el.value);commit(c=>{c.source={kind:s.id,input:s.defaultInput};c.stages=[];c.consumer=R.makeConsumer('collect',s.itemType);state.selected={kind:'source'};});}
+    if(el.id==='source-kind'){const s=R.sources.find(s=>s.id===el.value);commit(c=>{c.source={kind:s.id,input:s.defaultInput};c.stages=[];c.consumer=R.makeConsumer('collect',s.itemType);state.selected={kind:'source'};});}
     else if(el.id==='source-input'){const value=el.value;if(value!==state.config.source.input)commit(c=>{c.source.input=value;});}
     else if(el.dataset.param)editParam(el);
     else if(el.dataset.pickerParam)editPickerParam(el);
@@ -1614,11 +1658,15 @@ assert_eq!(total, 10);`,
     }
   }
   $('pipeline').addEventListener('pointerdown', event => {
-    const handle = event.target.closest('[data-drag-stage]');
-    if (!handle || handle.disabled || event.button !== 0 || !event.isPrimary || stageDrag) return;
-    closePicker(false); hideHelp();
-    handle.focus({preventScroll: true});
-    stageDrag = {handle, row: handle.closest('[data-stage-row]'), from: Number(handle.dataset.dragStage),
+    const row=event.target.closest('[data-stage-row]');
+    const grip=event.target.closest('[data-drag-stage]');
+    if (!row || state.config.stages.length<2 || event.button !== 0 || !event.isPrimary || stageDrag) return;
+    // Leave form controls and token clicks alone, and preserve touch scrolling off the grip.
+    if (!grip && (event.pointerType==='touch' || event.target.closest('button,input,select,textarea,a,label'))) return;
+    const handle=grip||row;
+    closePicker(false); hideHelp();highlightStage(null);
+    if(grip)grip.focus({preventScroll: true});
+    stageDrag = {handle, row, from: Number(row.dataset.stageRow),
       pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
       x: event.clientX, y: event.clientY, to: null, active: false,
       rows: [...$('pipeline').querySelectorAll('[data-stage-row]')].map(el => {
@@ -1709,7 +1757,7 @@ assert_eq!(total, 10);`,
     if (left < box.right && left + width > box.left) {
       const above = Math.max(0, box.top - 20), below = Math.max(0, innerHeight - box.bottom - 20);
       const useBelow = below >= above;
-      help.style.maxHeight = Math.min(600, useBelow ? below : above) + 'px';
+      help.style.maxHeight = Math.min(200, useBelow ? below : above) + 'px';
       top = useBelow ? box.bottom + 8 : box.top - help.offsetHeight - 8;
     }
     const height = help.offsetHeight;
@@ -1717,13 +1765,13 @@ assert_eq!(total, 10);`,
     help.style.top = Math.max(12, Math.min(top, innerHeight - height - 12)) + 'px';
   }
   function showHelp(anchor) {
-    if (state.picker && !anchor.closest('#picker')) return;
+    if (stageDrag || !$('modal').hidden || (state.picker && !anchor.closest('#picker'))) return;
     const context = methodContext(anchor);
     if (!context || !Docs[context.id]) return;
     clearTimeout(helpTimer);
     if (helpAnchor === anchor && !$('method-help').hidden) return;
     hideHelp(); helpAnchor = anchor;
-    renderDocs(context);
+    $('help-content').innerHTML=renderDocs(context);
     anchor.setAttribute('aria-describedby', 'help-content');
     $('method-help').hidden = false;
     $('method-help').scrollTop = 0;
@@ -1736,8 +1784,10 @@ assert_eq!(total, 10);`,
   document.addEventListener('pointerover', event => {
     if (event.pointerType === 'touch') return;
     const anchor = event.target.closest(helpSelector);
-    if (anchor) showHelp(anchor);
-    else if (event.target.closest('#method-help')) clearTimeout(helpTimer);
+    if (anchor) {
+      clearTimeout(helpTimer);
+      helpTimer=setTimeout(()=>{if(anchor.isConnected)showHelp(anchor);},450);
+    } else if (event.target.closest('#method-help')) clearTimeout(helpTimer);
   });
   document.addEventListener('pointerout', event => {
     if (event.target.closest(helpSelector + ',#method-help') &&
@@ -1750,47 +1800,14 @@ assert_eq!(total, 10);`,
   });
   document.addEventListener('click', event => {
     if (event.target.closest('#help-close')) { hideHelp(); return; }
-    const anchor = event.target.closest(helpSelector);
-    if (!anchor) return;
-    // Selecting a stage rebuilds the row; use its new button as the anchor.
-    const liveAnchor = anchor.id ? $(anchor.id) : anchor;
-    if (liveAnchor?.isConnected) showHelp(liveAnchor);
+    const anchor=event.target.closest('[data-doc-method]');
+    if(anchor){const context=methodContext(anchor);if(context)openModal('.'+context.name+'()',renderDocs(context,true));}
   });
   window.addEventListener('resize', () => { if (helpAnchor) positionHelp(); });
   window.addEventListener('scroll', event => {
     if (helpAnchor && !event.target?.closest?.('#method-help')) positionHelp();
   }, true);
 
-  const divider = $('panel-divider'), workspace = divider.parentElement;
-  let split = 50;
-  function setSplit(value) {
-    split = Math.max(35, Math.min(70, value));
-    workspace.style.setProperty('--sequence-share', split + 'fr');
-    workspace.style.setProperty('--code-share', (100 - split) + 'fr');
-    divider.setAttribute('aria-valuenow', String(Math.round(split)));
-    divider.setAttribute('aria-valuetext', Math.round(split) + '% sequence');
-  }
-  setSplit(50);
-  divider.addEventListener('pointerdown', event => {
-    if (event.button !== 0) return;
-    hideHelp(); divider.setPointerCapture(event.pointerId);
-    workspace.classList.add('resizing');
-  });
-  divider.addEventListener('pointermove', event => {
-    if (!divider.hasPointerCapture(event.pointerId)) return;
-    const rect = workspace.getBoundingClientRect();
-    setSplit(100 * (event.clientX - rect.left - divider.offsetWidth / 2) / (rect.width - divider.offsetWidth));
-  });
-  divider.addEventListener('pointerup', event => {
-    if (divider.hasPointerCapture(event.pointerId)) divider.releasePointerCapture(event.pointerId);
-  });
-  divider.addEventListener('lostpointercapture', () => { workspace.classList.remove('resizing'); });
-  divider.addEventListener('keydown', event => {
-    const keys = { ArrowLeft: split - 2, ArrowRight: split + 2, Home: 35, End: 70 };
-    if (!Object.hasOwn(keys, event.key)) return;
-    event.preventDefault(); setSplit(keys[event.key]);
-  });
-  divider.addEventListener('dblclick', () => { setSplit(50); });
-  $('pipeline-preset').innerHTML='<option value="" disabled>Custom pipeline</option>'+presets.map(preset=>'<option value="'+preset.id+'">'+esc(preset.label)+'</option>').join('');
+
   restore();render();
 })();
