@@ -19,15 +19,13 @@
       <div class="sequence-heading">
         <div class="sequence-title"><h2 class="list-row-title" id="sequence-title">Sequence</h2></div>
         <div class="sequence-actions">
-          <div class="preset-control">
-            <label for="pipeline-preset">Preset</label>
-            <select id="pipeline-preset" title="Replace the current pipeline with an example"><option value="" disabled selected>Choose a preset</option></select>
-          </div>
+          <button class="button" id="load-example" aria-haspopup="dialog" aria-controls="modal">Load example</button>
           <button class="button" id="trace-backward" aria-label="Previous step" title="Previous step" disabled><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Previous step</button>
           <button class="button" id="trace-forward" aria-label="Next step" title="Next step">Next step<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
           <button class="button" id="trace-start" title="Return to the beginning of the iteration without changing the pipeline" disabled>Back to start</button>
         </div>
       </div>
+      <p class="editor-hint">Drag cards to reorder. Hover a card or code to see the connection.</p>
       <div class="trace-controls" id="trace-controls" hidden>
         <span id="trace-counter"></span>
         <input id="trace-range" type="range" min="0" max="1" value="0" aria-label="Trace event">
@@ -37,9 +35,7 @@
       <div id="error-panel" aria-live="polite"></div>
       <div id="pipeline"></div>
     </section>
-    <div id="panel-divider" class="panel-divider" role="separator" tabindex="0"
-      aria-label="Resize sequence and Rust code panels" aria-orientation="vertical"
-      aria-controls="sequence-panel rust-panel" aria-valuemin="35" aria-valuemax="70" aria-valuenow="50"></div>
+
     <aside class="side-panel" id="rust-panel" aria-label="Rust code">
       <section class="code-section" aria-labelledby="code-title">
         <div class="code-heading">
@@ -66,8 +62,8 @@
   </div>
   <div class="picker-footer"><span id="picker-hint"></span><button class="button" id="picker-add">Add adapter</button></div>
 </div>
-<section class="method-help" id="method-help" aria-label="Method documentation" hidden>
-  <button class="icon-btn help-close" id="help-close" aria-label="Close method documentation">×</button>
+<section class="method-help" id="method-help" aria-label="Method hint" hidden>
+  <button class="icon-btn help-close" id="help-close" aria-label="Close method hint">×</button>
   <div id="help-content"></div>
 </section>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

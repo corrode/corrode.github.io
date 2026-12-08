@@ -45,7 +45,9 @@
         {%- set social_description = "corrode is a friendly Rust consulting company based in Düsseldorf, Germany. We help you build reliable software and ship it to production. We offer consulting, training, and development services for Rust projects. Provided by Matthias Endler." %}
     {%- endif %}
 
-    {%- if page?.colocated_path %}
+    {%- if page?.extra?.social_image %}
+        {%- set social_image = page.extra.social_image %}
+    {% elif page?.colocated_path %}
         {%- set social_image = "/" ~ page.colocated_path ~ "social.png" %}
     {% elif section and section.path != "/" and section.colocated_path %}
         {%- set social_image ="/" ~  section.colocated_path ~ "social.png" %}
@@ -55,7 +57,7 @@
         {%- set social_image = "/social/default.png" %}
     {%- endif %}
 
-    {%- set social_image =  config.base_url ~ social_image %}
+    {%- set social_image = get_url(path=social_image) %}
 
     {%- if page and (page.path is starting_with(pat="/blog") or page.path is starting_with(pat="/podcast")) %}
         {%- set og_type = "article" %}
