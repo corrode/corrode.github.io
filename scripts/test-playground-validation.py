@@ -40,6 +40,14 @@ def load(page, config):
     page.goto("https://iterators.test/iterator-cheat-sheet/#p=" + encoded)
     expect(page.locator("#stage-source")).to_be_visible()
     assert page.evaluate("IteratorAtlasState.error") is None
+    code = page.locator("#rust-code").inner_text()
+    assert "let result = input\n" in code
+    assert "let iter =" not in code and "let mut iter =" not in code
+    consumer = page.locator('#rust-code .code-line[data-linked-stage="consumer"]')
+    expect(consumer).to_have_count(1)
+    assert consumer.inner_text().strip().startswith("." + config["consumer"]["id"])
+    assert consumer.inner_text().endswith(";")
+    expect(consumer.locator(".code-method")).to_have_attribute("data-doc-method", config["consumer"]["id"])
 
 
 def config(page):

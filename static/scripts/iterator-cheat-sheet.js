@@ -701,14 +701,14 @@
     return { value, display, type, tokens: collectedTokens, groups, resultToken, description: consumerById[id].detail, consumedCount: count, sourceReadCount: 0, shortCircuit, receiver: config.receiver, rust: config.rust };
   }
   function rustProgram(source, stages, terminal) {
-    const mutable = terminal.receiver === '&mut self' ? 'mut ' : '';
+
     const data = source.values.map(v => rustValue(v, source.type)).join(', ');
     return 'fn main() {\n' +
       '    let input: Vec<' + source.type + '> = vec![' + data + '];\n\n' +
 
-      '    let ' + mutable + 'iter = input\n' +
-      '        .into_iter()' + stages.map(s => '\n        ' + s.rust).join('') + ';\n\n' +
-      '    let result = iter' + terminal.rust + ';\n' +
+      '    let result = input\n' +
+      '        .into_iter()' + stages.map(s => '\n        ' + s.rust).join('') +
+      '\n        ' + terminal.rust + ';\n\n' +
       '    println!("{result:?}");\n' +
       '}';
   }
@@ -1343,7 +1343,7 @@ assert_eq!(total, 10);`,
       else if (line.trim().startsWith('.into_iter()')) { stage = 'source'; name = 'into_iter'; }
       else if (line.startsWith('        .') && index < state.config.stages.length) {
         stage = String(index); name = state.config.stages[index++].id;
-      } else if (line.startsWith('    let result = iter')) { stage = 'consumer'; name = state.config.consumer.id; }
+      } else if (line.startsWith('        .')) { stage = 'consumer'; name = state.config.consumer.id; }
       let html = syntax(line);
       if (name) {
         const at = line.indexOf('.' + name) + 1;
@@ -1352,7 +1352,7 @@ assert_eq!(total, 10);`,
       return '<span class="code-line"' + (stage === null ? '' : ' data-linked-stage="' + stage + '"') + '>' + html + '</span>';
     }).join('\n');
   }
-  function renderCode() {$('rust-code').innerHTML=codeWithHelp(evaluation.code||'// Resolve the input or type issue\n// to generate the Rust example.');$('copy-code-btn').disabled=!evaluation.code;}
+  function renderCode() {$('rust-code').innerHTML=codeWithHelp(evaluation.code?'// This code updates as you edit the pipeline.\n\n'+evaluation.code:'// Resolve the input or type issue\n// to generate the Rust example.');$('copy-code-btn').disabled=!evaluation.code;}
   function methodContext(anchor) {
     if (anchor.dataset.pick && state.picker?.preview) return state.picker.preview.context;
     const stage = anchor.dataset.selectStage ?? anchor.dataset.selectContext;
