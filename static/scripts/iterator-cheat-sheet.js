@@ -1280,7 +1280,8 @@ assert_eq!(total, 10);`,
       const typeIn=row?.typeIn||evaluation.stages[index-1]?.typeOut||sourceType;
       const label=row?.rust||'.'+stage.id+'(…)';
       const fields=selected?paramsHTML(stage,typeIn,index):'';
-      html+='<section class="stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===index?'trace-active ':'')+'" id="stage-'+index+'" data-stage-row="'+index+'" data-linked-stage="'+index+'"><div class="stage-head adapter-head"><button class="stage-selector" id="select-stage-'+index+'" data-select-stage="'+index+'" aria-label="Change '+stage.id+' at stage '+(index+1)+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><span class="stage-icon">'+(index+1)+'</span><code class="stage-title" title="'+esc(label)+'">'+esc(label)+'</code></button>'+fields+'<span class="stage-type" title="Output Item">'+esc(row?.typeOut||'?')+'</span><div class="stage-actions"><button type="button" class="icon-btn stage-drag-handle" id="drag-stage-'+index+'" data-drag-stage="'+index+'" aria-label="Move '+stage.id+' at stage '+(index+1)+'" title="Drag to reorder, or use the up and down arrow keys" '+(state.config.stages.length<2?'disabled':'')+'>'+icon('grip')+'</button><button class="icon-btn" data-remove="'+index+'" aria-label="Remove '+stage.id+' at stage '+(index+1)+'" title="Remove adapter">'+icon('trash',true)+'</button></div></div>';
+      const handle='<button type="button" class="stage-drag-handle" id="drag-stage-'+index+'" data-drag-stage="'+index+'" aria-label="Move '+stage.id+' at stage '+(index+1)+'" title="Drag to reorder, or use the up and down arrow keys" '+(state.config.stages.length<2?'disabled':'')+'><span class="drag-dots" aria-hidden="true"></span></button>';
+      html+='<section class="stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===index?'trace-active ':'')+'" id="stage-'+index+'" data-stage-row="'+index+'" data-linked-stage="'+index+'">'+handle+'<div class="stage-head adapter-head"><div class="adapter-controls"><button class="stage-selector" id="select-stage-'+index+'" data-select-stage="'+index+'" aria-label="Change '+stage.id+' at stage '+(index+1)+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><span class="stage-icon">'+(index+1)+'</span><code class="stage-title" title="'+esc(label)+'">'+esc(label)+'</code></button>'+fields+'</div><span class="stage-type" title="Output Item">'+esc(row?.typeOut||'?')+'</span><div class="stage-actions"><button class="icon-btn" data-remove="'+index+'" aria-label="Remove '+stage.id+' at stage '+(index+1)+'" title="Remove adapter">'+icon('trash',true)+'</button></div></div>';
       html+='<div class="tokens">'+tokensHTML(output,row?.typeOut,'yielded',current?.tokenId,trace?'No items requested yet':row?'∅':'Type mismatch')+'</div>';
       if(removed.length)html+='<div class="removed"><span class="removed-label">not yielded</span>'+tokensHTML(removed,typeIn,'dropped',current?.tokenId)+'</div>';
       if(!trace&&row?.previewError)html+='<p class="stage-error">Preview stopped: '+esc(row.previewError)+'</p>';
@@ -1352,7 +1353,9 @@ assert_eq!(total, 10);`,
     return html;
   }
 
+  let entryHighlight = true;
   function highlightStage(stage) {
+    stage = stage ?? (entryHighlight ? 'source' : null);
     document.querySelectorAll('.iterator-atlas [data-linked-stage]').forEach(el => {
       el.classList.toggle('linked-highlight', stage !== null && el.dataset.linkedStage === stage);
     });
@@ -1360,6 +1363,12 @@ assert_eq!(total, 10);`,
   function linkedStage(target) { return target?.closest?.('[data-linked-stage]')?.dataset.linkedStage ?? null; }
   for (const type of ['pointerover', 'focusin']) document.addEventListener(type, event => {
     if (stageDrag?.active) return;
+    const stage=linkedStage(event.target);
+    if(stage!==null)entryHighlight=false;
+    highlightStage(stage);
+  });
+  for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, event => {
+    entryHighlight=false;
     highlightStage(linkedStage(event.target));
   });
   for (const type of ['pointerout', 'focusout']) document.addEventListener(type, event => {
@@ -1371,12 +1380,7 @@ assert_eq!(total, 10);`,
     $('trace-forward').disabled=done||!!evaluation.error||!evaluation.trace.length;
     $('trace-backward').disabled=t.index===0||!!evaluation.error;
     $('trace-start').disabled=t.index===0||!!evaluation.error;
-    $('trace-controls').hidden=!t.active;
-    $('trace-counter').textContent=t.index+' / '+evaluation.trace.length;
-    $('trace-range').max=Math.max(1,evaluation.trace.length);$('trace-range').value=t.index;$('trace-range').disabled=!evaluation.trace.length;
-    const name=current?.stageIndex===-1?'Source':current?.stageIndex===state.config.stages.length?state.config.consumer.id:state.config.stages[current?.stageIndex]?.id;
-    $('trace-status').textContent=current?(name||'Iterator')+': '+current.message:'The consumer requests the first item.';
-    $('trace-readout').textContent=eventsAt(-1,'yield').length+' of '+evaluation.source.tokens.length+' source items visited · '+eventsAt(state.config.stages.length,'consume').length+' received';
+
     const activeStage=!t.active||!current?null:current.stageIndex===-1?'source':current.stageIndex===state.config.stages.length?'consumer':String(current.stageIndex);
     $('rust-code').querySelectorAll('[data-linked-stage]').forEach(el=>el.classList.toggle('trace-active',el.dataset.linkedStage===activeStage));
     observable();
@@ -1573,7 +1577,7 @@ assert_eq!(total, 10);`,
   document.addEventListener('input',event=>{
     const el=event.target;
     if(el.id==='picker-search'){state.picker.query=el.value;renderPickerList();}
-    else if(el.id==='trace-range'){state.trace.index=Number(el.value);traceFrame();}
+
     else if(el.id==='source-input'){clearTimeout(editTimer);const value=el.value;editTimer=setTimeout(()=>{if(value!==state.config.source.input)commit(c=>{c.source.input=value;});},300);}
     else if(el.dataset.param&&el.tagName!=='SELECT'){clearTimeout(editTimer);const id=el.id;editTimer=setTimeout(()=>{const live=$(id);if(live)editParam(live);},250);}
     else if(el.dataset.pickerParam&&el.tagName!=='SELECT'){clearTimeout(editTimer);const id=el.id;editTimer=setTimeout(()=>{const live=$(id);if(live)editPickerParam(live);},250);}
@@ -1809,5 +1813,5 @@ assert_eq!(total, 10);`,
   }, true);
 
 
-  restore();render();
+  restore();state.selected={kind:'source'};render();highlightStage('source');
 })();

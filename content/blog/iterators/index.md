@@ -9,7 +9,7 @@ hero = "hero.svg"
 hero_classes = "invert"
 reviews = []
 resources = [
-    "[Interactive Iterator Cheat Sheet](/iterator-cheat-sheet/)",
+    "[Rust Iterator Playground](/iterator-cheat-sheet/)",
     "[Rust Iterator Reference](https://doc.rust-lang.org/std/iter/trait.Iterator.html)",
     "[Iterator Tips and Tricks](https://blog.jetbrains.com/rust/2024/03/12/rust-iterators-beyond-the-basics-part-iii-tips-and-tricks/)",
 ]
