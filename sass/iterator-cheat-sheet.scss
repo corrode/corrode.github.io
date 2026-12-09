@@ -1,5 +1,8 @@
 @import "_variables.scss";
 
+// Clip horizontal overflow without creating a scroll container that traps sticky panels.
+body:has(.iterator-atlas) { overflow-x: clip; }
+
 // Fill the space below the site navigation, even for short pipelines.
 @media screen and (min-width: 941px) {
     .container:has(> .iterator-atlas),
@@ -9,8 +12,7 @@
         flex-direction: column;
     }
     .iterator-atlas,
-    .iterator-atlas .page,
-    .iterator-atlas .workspace {
+    .iterator-atlas .page {
         flex: 1;
     }
     .iterator-atlas .page { width: 100%; }
@@ -126,7 +128,7 @@
     .code-line { display: inline-block; min-width: 100%; border-radius: 3px; }
     .code-line.linked-highlight,.code-line.trace-active { background: var(--accent-soft); box-shadow: inset 3px 0 var(--accent-line); }
     .stage.linked-highlight { border-color: var(--accent-line); box-shadow: 0 0 0 2px var(--accent-line); }
-    .editor-hint { color: var(--muted); font-size: .75rem; margin: -7px 0 12px; }
+    .mobile-action-icon { display: none; }
 
     .sequence-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 19px; min-height: 36px; }
     .sequence-title { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
@@ -138,9 +140,12 @@
     .stage { position: relative; border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 12px 14px; scroll-margin-top: 20px; }
     .stage.selected, .stage.trace-active { border-color: var(--accent-line); }
     .stage[data-stage-row] { cursor: grab; }
+    .stage[data-stage-row],.stage-drag-preview { padding-left: 52px; }
     .stage[data-stage-row] input,.stage[data-stage-row] select { cursor: auto; }
     .stage[data-stage-row] label { cursor: default; }
-    .stage-actions .stage-drag-handle { width: 32px; height: 32px; cursor: grab; touch-action: none; }
+    button.stage-drag-handle { position: absolute; top: 10px; bottom: 10px; left: 8px; width: 28px; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--muted); cursor: grab; touch-action: none; }
+    .stage-drag-handle:hover,.stage-drag-handle:focus-visible { color: var(--ink); border-color: var(--line-strong); }
+    .drag-dots { width: 14px; height: 42px; background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 7px 7px; pointer-events: none; }
     .stage-drag-handle:disabled { cursor: default; }
     .reordering { user-select: none; }
     .reordering,.reordering .stage,.reordering .stage-drag-handle { cursor: grabbing; }
@@ -246,11 +251,7 @@
     .result-type { color: var(--muted); font: .75rem/1.55 var(--mono); margin-top: 6px; overflow-wrap: anywhere; }
     .result-caption { color: var(--muted); font-size: .75rem; line-height: 1.6; margin-top: 10px; }
 
-    .trace-controls { padding: 11px 13px 12px; border: 1px solid var(--line); border-radius: 7px; background: var(--soft); margin: -4px 0 18px; }
-    #trace-counter { display: block; text-align: right; color: var(--muted); font: .75rem/1.4 var(--mono); margin-left: auto; }
-    #trace-range { display: block; width: 100%; height: 4px; margin: 14px 0; cursor: pointer; }
-    #trace-status { display: block; color: var(--ink); font-size: .875rem; line-height: 1.55; min-height: 24px; }
-    #trace-readout { display: flex; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: .75rem; line-height: 1.5; margin-top: 8px; }
+
 
     .side-panel { position: sticky; top: 24px; min-width: 0; max-height: calc(100vh - 48px); overflow-y: auto; padding-right: 4px; scrollbar-width: thin; }
     .code-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 19px; }
@@ -354,7 +355,12 @@
       .sequence-heading { margin-bottom: 14px; gap: 8px; }
       .sequence-title { gap: 8px; }
       .sequence-title h2 { font-size: .9375rem; }
-      .sequence-actions { gap: 8px 1px; }
+      .sequence-actions { gap: 6px; }
+      .sequence-actions .button { width: 44px; min-height: 44px; padding: 8px; }
+      .sequence-actions .action-label { display: none; }
+      .sequence-actions .icon { display: block; width: 20px; height: 20px; }
+      .stage[data-stage-row],.stage-drag-preview { padding-left: 44px; }
+      button.stage-drag-handle { left: 6px; }
 
       .sequence-actions .icon-btn { width: 34px; height: 36px; }
       .stage-head { gap: 5px; flex-wrap: wrap; }
@@ -371,9 +377,7 @@
       .insert-gap::before { left: 27px; }
       .control-field { max-width: none; flex-basis: 140px; }
       .result-value { font-size: 1.125rem; }
-      .trace-controls { padding: 10px 11px 12px; margin-bottom: 14px; }
-      #trace-status { font-size: .8125rem; }
-      #trace-readout { gap: 6px 14px; }
+
       .side-panel { display: block; padding-top: 21px; }
       .code-heading { margin-bottom: 11px; }
       #copy-code-btn { min-height: 36px; min-width: 36px; }
@@ -412,7 +416,8 @@
     @media (prefers-reduced-motion:reduce) { *,*::before,*::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
     @media print {
       .code-snippet .rust-code { padding-top: 15px; }
-      .sequence-actions,.trace-controls,.insert-gap,.stage-actions,#copy-code-btn,.picker,.toast,.modal,.method-help,.editor-hint { display: none !important; }
+      .sequence-actions,.insert-gap,.stage-actions,.stage-drag-handle,#copy-code-btn,.picker,.toast,.modal,.method-help { display: none !important; }
+      .stage[data-stage-row] { padding-left: 14px; }
       .page { padding: 0 18px; }
       .workspace { grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 24px; }
       .side-panel { position: static; display: block; max-height: none; overflow: visible; border: 0; padding: 0; }

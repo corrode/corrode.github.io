@@ -19,19 +19,13 @@
       <div class="sequence-heading">
         <div class="sequence-title"><h2 class="list-row-title" id="sequence-title">Sequence</h2></div>
         <div class="sequence-actions">
-          <button class="button" id="load-example" aria-haspopup="dialog" aria-controls="modal">Load example</button>
-          <button class="button" id="trace-backward" aria-label="Previous step" title="Previous step" disabled><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>Previous step</button>
-          <button class="button" id="trace-forward" aria-label="Next step" title="Next step">Next step<svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
-          <button class="button" id="trace-start" title="Return to the beginning of the iteration without changing the pipeline" disabled>Back to start</button>
+          <button class="button" id="load-example" aria-label="Load example" aria-haspopup="dialog" aria-controls="modal"><svg class="icon mobile-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V5h6l2 2h10v13H3Z"/><path d="M3 11h18"/></svg><span class="action-label">Load example</span></button>
+          <button class="button" id="trace-backward" aria-label="Previous step" title="Previous step" disabled><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg><span class="action-label">Previous step</span></button>
+          <button class="button" id="trace-forward" aria-label="Next step" title="Next step"><span class="action-label">Next step</span><svg class="icon icon-sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg></button>
+          <button class="button" id="trace-start" aria-label="Back to start" title="Return to the beginning of the iteration without changing the pipeline" disabled><svg class="icon mobile-action-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 6l-7 6 7 6"/></svg><span class="action-label">Back to start</span></button>
         </div>
       </div>
-      <p class="editor-hint">Drag cards to reorder. Hover a card or code to see the connection.</p>
-      <div class="trace-controls" id="trace-controls" hidden>
-        <span id="trace-counter"></span>
-        <input id="trace-range" type="range" min="0" max="1" value="0" aria-label="Trace event">
-        <span id="trace-status" aria-live="polite"></span>
-        <span id="trace-readout"></span>
-      </div>
+
       <div id="error-panel" aria-live="polite"></div>
       <div id="pipeline"></div>
     </section>
