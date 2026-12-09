@@ -1147,7 +1147,9 @@ assert_eq!(total, 10);`,
     trace:{active:false,index:0}, picker:null
   };
   let evaluation, editTimer=null, toastTimer=null, modalFocus=null;
+  let blockedChange = null;
   let stageDrag = null;
+    let playbackTimer = null;
   const storageKey='iterator-atlas-v1';
   const icon = (name, small=false) => '<svg class="icon'+(small?' icon-sm':'')+'" viewBox="0 0 24 24" aria-hidden="true">'+({
     grip:'<path d="M9 5h.01M15 5h.01M9 12h.01M15 12h.01M9 19h.01M15 19h.01" stroke-width="3"/>',
@@ -1191,11 +1193,31 @@ assert_eq!(total, 10);`,
   }
   function rememberFocus() {const el=document.activeElement;if(!el?.id)return null;let start=null,end=null;try{start=el.selectionStart;end=el.selectionEnd;}catch(_){}return {id:el.id,start,end};}
   function restoreFocus(saved) {if(!saved)return;const el=$(saved.id);if(!el)return;try{el.focus({preventScroll:true});if(saved.start!==null&&el.setSelectionRange)el.setSelectionRange(saved.start,saved.end);}catch(_){}}
-  function commit(mutator,message) {
-    clearTimeout(editTimer);state.trace.active=false;state.trace.index=0;state.pinned=null;
-    const next=clone(state.config);mutator(next);state.config=next;closePicker(false);persist();render();if(message)toast(message);
+  function commit(mutator,message,{allowInvalid=false}={}) {
+    clearTimeout(editTimer);pausePlayback();
+    const selected=state.selected,next=clone(state.config);mutator(next);
+    const error=R.evaluate(next).error;
+    if(error&&!allowInvalid){
+      state.selected=selected;
+      blockedChange={error,config:next};
+      render();
+      return false;
+    }
+    blockedChange=null;state.trace.active=false;state.trace.index=0;state.pinned=null;
+    state.config=next;closePicker(false);persist();render();if(message)toast(message);
+    return true;
+  }
+  function renderError() {
+    const panel=$('error-panel'),error=blockedChange?.error||evaluation.error;
+    const content=$('error-content');
+    panel.hidden=!error;
+    const html=error?'<strong>'+(blockedChange?'Change not applied':'Check your pipeline')+'</strong><p id="pipeline-error-message">'+(blockedChange?'In the proposed pipeline, ':'')+esc(errorLabel(error,blockedChange?.config||state.config))+' '+esc(error.message)+'</p><p class="error-guidance">'+(blockedChange?'Your pipeline is unchanged. Choose a compatible operation or order.':'Correct the highlighted input or step to continue.')+'</p>':'';
+    // Avoid re-announcing an unchanged error on every trace or focus update.
+    if(content.innerHTML!==html)content.innerHTML=html;
+    $('error-dismiss').hidden=!blockedChange;
   }
   function render() {
+    pausePlayback();
     const focus=rememberFocus();evaluation=R.evaluate(state.config);
     if(state.selected.kind==='stage'&&!state.config.stages[state.selected.index])state.selected={kind:'consumer'};
     state.trace.index=Math.min(state.trace.index,evaluation.trace.length);
@@ -1267,7 +1289,7 @@ assert_eq!(total, 10);`,
     const source=R.sources.find(s=>s.id===state.config.source.kind)||R.sources[0];
     const sourceType=source.itemType,readIds=new Set(eventsAt(-1,'yield').map(e=>e.tokenId));
     const error=evaluation.error;
-    $('error-panel').innerHTML=error?'<div class="stage-error" role="alert"><strong>'+errorLabel(error)+'</strong> '+esc(error.message)+'</div>':'';
+    renderError();
     let html='<section class="stage source-stage '+(state.selected.kind==='source'?'selected ':'')+(trace&&current?.stageIndex===-1?'trace-active':'')+'" id="stage-source" data-linked-stage="source">';
     html+='<div class="stage-head"><button class="stage-selector" id="select-source" data-select-stage="source" aria-pressed="'+(state.selected.kind==='source')+'"><span class="stage-title">Input</span></button><span class="stage-type">Vec&lt;'+esc(sourceType)+'&gt;</span></div>';
     html+='<div class="source-controls"><select id="source-kind" class="source-select" aria-label="Source data type">'+R.sources.map(s=>'<option value="'+s.id+'" '+(s.id===source.id?'selected':'')+'>'+s.label+'</option>').join('')+'</select><input id="source-input" class="source-input" value="'+esc(state.config.source.input)+'" placeholder="'+esc(source.placeholder)+'" aria-label="Example input values" autocomplete="off" spellcheck="false" maxlength="5000"></div>';
@@ -1280,8 +1302,10 @@ assert_eq!(total, 10);`,
       const typeIn=row?.typeIn||evaluation.stages[index-1]?.typeOut||sourceType;
       const label=row?.rust||'.'+stage.id+'(…)';
       const fields=selected?paramsHTML(stage,typeIn,index):'';
+      const without=clone(state.config);without.stages.splice(index,1);
+      const removalError=R.evaluate(without).error;
       const handle='<button type="button" class="stage-drag-handle" id="drag-stage-'+index+'" data-drag-stage="'+index+'" aria-label="Move '+stage.id+' at stage '+(index+1)+'" title="Drag to reorder, or use the up and down arrow keys" '+(state.config.stages.length<2?'disabled':'')+'><span class="drag-dots" aria-hidden="true"></span></button>';
-      html+='<section class="stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===index?'trace-active ':'')+'" id="stage-'+index+'" data-stage-row="'+index+'" data-linked-stage="'+index+'">'+handle+'<div class="stage-head adapter-head"><div class="adapter-controls"><button class="stage-selector" id="select-stage-'+index+'" data-select-stage="'+index+'" aria-label="Change '+stage.id+' at stage '+(index+1)+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><span class="stage-icon">'+(index+1)+'</span><code class="stage-title" title="'+esc(label)+'">'+esc(label)+'</code></button>'+fields+'</div><span class="stage-type" title="Output Item">'+esc(row?.typeOut||'?')+'</span><div class="stage-actions"><button class="icon-btn" data-remove="'+index+'" aria-label="Remove '+stage.id+' at stage '+(index+1)+'" title="Remove adapter">'+icon('trash',true)+'</button></div></div>';
+      html+='<section class="stage '+(selected?'selected ':'')+(trace&&current?.stageIndex===index?'trace-active ':'')+'" id="stage-'+index+'" data-stage-row="'+index+'" data-linked-stage="'+index+'">'+handle+'<div class="stage-head adapter-head"><div class="adapter-controls"><button class="stage-selector" id="select-stage-'+index+'" data-select-stage="'+index+'" aria-label="Change '+stage.id+' at stage '+(index+1)+'" aria-haspopup="dialog" aria-controls="picker" aria-expanded="false"><span class="stage-icon">'+(index+1)+'</span><code class="stage-title" title="'+esc(label)+'">'+esc(label)+'</code></button>'+fields+'</div><span class="stage-type" title="Output Item">'+esc(row?.typeOut||'?')+'</span><div class="stage-actions"><button class="icon-btn" data-remove="'+index+'" aria-label="Remove '+stage.id+' at stage '+(index+1)+'" '+(removalError?'aria-disabled="true" ':'')+'title="'+esc(removalError?'Cannot remove: '+removalError.message:'Remove adapter')+'">'+icon('trash',true)+'</button></div></div>';
       html+='<div class="tokens">'+tokensHTML(output,row?.typeOut,'yielded',current?.tokenId,trace?'No items requested yet':row?'∅':'Type mismatch')+'</div>';
       if(removed.length)html+='<div class="removed"><span class="removed-label">not yielded</span>'+tokensHTML(removed,typeIn,'dropped',current?.tokenId)+'</div>';
       if(!trace&&row?.previewError)html+='<p class="stage-error">Preview stopped: '+esc(row.previewError)+'</p>';
@@ -1298,9 +1322,14 @@ assert_eq!(total, 10);`,
     if(evaluation.result){const r=evaluation.result;html+='<p class="result-caption">'+(resultVisible?r.consumedCount+' item'+(r.consumedCount===1?'':'s')+' received'+(r.shortCircuit?' · short-circuited':'') : consumed.length+' item'+(consumed.length===1?'':'s')+' received so far')+'</p>';}
     if(selected){const fields=paramsHTML(state.config.consumer,evaluation.lastType,'consumer');if(fields)html+='<div class="stage-params">'+fields+'</div>';}
     html+='</section>';$('pipeline').innerHTML=html;
+    if(error){
+      const target=error.stageIndex<0?$('stage-source'):error.stageIndex>=state.config.stages.length?$('stage-consumer'):$('stage-'+error.stageIndex);
+      target?.classList.add('has-error');
+      target?.querySelectorAll('input,select').forEach(el=>{el.setAttribute('aria-invalid','true');el.setAttribute('aria-describedby','pipeline-error-message');});
+    }
     if(state.pinned)highlight(state.pinned);
   }
-  function errorLabel(error) {if(error.kind==='overflow'||error.kind==='range')return 'Numeric limit.';if(error.stageIndex<0)return 'Input.';return error.stageIndex>=state.config.stages.length?'Consumer.':'Stage '+(error.stageIndex+1)+'.';}
+  function errorLabel(error,config=state.config) {if(error.stageIndex<0)return 'Input:';return error.stageIndex>=config.stages.length?'Consumer .'+config.consumer.id+'():':'Step '+(error.stageIndex+1)+' .'+config.stages[error.stageIndex].id+'():';}
   function syntax(code) {
     const re=/(\/\/[^\n]*|"(?:\\.|[^"\\])*"|\b(?:fn|let|mut|if|else|use|where|for|in|return)\b|\b\d+(?:_i32|_usize)?\b)/g;let cursor=0,out='',m;
     while((m=re.exec(code))){out+=esc(code.slice(cursor,m.index));const text=m[0],cls=text.startsWith('//')?'comment':text.startsWith('"')?'string':/^\d/.test(text)?'number':'keyword';out+='<span class="syntax-'+cls+'">'+esc(text)+'</span>';cursor=m.index+text.length;}
@@ -1354,8 +1383,11 @@ assert_eq!(total, 10);`,
   }
 
   let entryHighlight = true;
+  let releasedStage = null;
   function highlightStage(stage) {
     stage = stage ?? (entryHighlight ? 'source' : null);
+    if(stage===releasedStage)stage=null;
+    else releasedStage=null;
     document.querySelectorAll('.iterator-atlas [data-linked-stage]').forEach(el => {
       el.classList.toggle('linked-highlight', stage !== null && el.dataset.linkedStage === stage);
     });
@@ -1369,6 +1401,8 @@ assert_eq!(total, 10);`,
   });
   for (const type of ['pointerdown', 'keydown']) document.addEventListener(type, event => {
     entryHighlight=false;
+    if(type==='keydown')releasedStage=null;
+    if(stageDrag)return;
     highlightStage(linkedStage(event.target));
   });
   for (const type of ['pointerout', 'focusout']) document.addEventListener(type, event => {
@@ -1377,6 +1411,13 @@ assert_eq!(total, 10);`,
 
   function renderTrace() {
     const t=state.trace,current=t.index?evaluation.trace[t.index-1]:null,done=t.index>=evaluation.trace.length&&evaluation.trace.length>0;
+    if(done||evaluation.error||!evaluation.trace.length)pausePlayback();
+    const playing=playbackTimer!==null,play=$('trace-play');
+    play.disabled=!!evaluation.error||!evaluation.trace.length;
+    play.setAttribute('aria-label',playing?'Pause':'Play');
+    play.title=playing?'Pause automatic stepping':'Automatically step through the iterator';
+    play.querySelector('.action-label').textContent=playing?'Pause':'Play';
+    play.querySelector('path').setAttribute('d',playing?'M8 5v14M16 5v14':'m8 5 11 7-11 7Z');
     $('trace-forward').disabled=done||!!evaluation.error||!evaluation.trace.length;
     $('trace-backward').disabled=t.index===0||!!evaluation.error;
     $('trace-start').disabled=t.index===0||!!evaluation.error;
@@ -1386,14 +1427,26 @@ assert_eq!(total, 10);`,
     observable();
   }
   function traceFrame() {renderPipeline();renderTrace();}
-  function step(direction) {
+  function pausePlayback() {clearTimeout(playbackTimer);playbackTimer=null;}
+  function togglePlayback() {
+    if(playbackTimer!==null){pausePlayback();renderTrace();return;}
+    if(evaluation.error||!evaluation.trace.length)return;
+    if(state.trace.index>=evaluation.trace.length)state.trace.index=0;
+    function tick() {
+      playbackTimer=setTimeout(tick,800);
+      step(1,true);
+    }
+    tick();
+  }
+  function step(direction,automatic=false) {
+    if(!automatic)pausePlayback();
     if(evaluation.error||!evaluation.trace.length)return;
     closePicker(false);
     state.trace.active=true;
     state.trace.index=Math.max(0,Math.min(evaluation.trace.length,state.trace.index+direction));
     traceFrame();
   }
-  function exitTrace() {state.trace.active=false;state.trace.index=0;traceFrame();}
+  function exitTrace() {pausePlayback();state.trace.active=false;state.trace.index=0;traceFrame();}
   function selectStage(value) {state.selected=value==='source'?{kind:'source'}:value==='consumer'?{kind:'consumer'}:{kind:'stage',index:Number(value)};renderPipeline();}
 
   function insertionContext(at) {
@@ -1450,11 +1503,12 @@ assert_eq!(total, 10);`,
       full=R.evaluate(hypothetical);
     }
     const configError=local?.error&&['input','configuration','type'].includes(local.error.kind)&&local.error.stageIndex===p.at;
-    const consumerConfigError=p.kind==='consumers'&&full?.error&&['input','configuration','type'].includes(full.error.kind);
-    p.preview={context:{id:def.id,name:def.name,typeIn:p.prefix.type,typeOut:p.kind==='adapters'?row?.typeOut||'?':full?.result?.type||full?.terminal?.type||'?',consumer:p.kind==='consumers',docs:def.docs},row,full,canAdd:allowed.ok&&!configError&&!consumerConfigError};
+    const pipelineError=!!full?.error;
+    p.preview={context:{id:def.id,name:def.name,typeIn:p.prefix.type,typeOut:p.kind==='adapters'?row?.typeOut||'?':full?.result?.type||full?.terminal?.type||'?',consumer:p.kind==='consumers',docs:def.docs},row,full,canAdd:allowed.ok&&!configError&&!pipelineError};
     const inputTokens=p.at?p.prefix.result.stages[p.at-1]?.tokens||[]:p.prefix.result.source.tokens;
     let html='<h3 class="preview-title"><code>.'+esc(def.name)+'()</code></h3><p class="preview-summary">'+esc(def.summary)+'</p>';
     html+='<div class="preview-types"><span>Item <code>'+esc(p.prefix.type)+'</code></span><span>'+(p.kind==='adapters'?'Yields':'Returns')+' <code>'+esc(p.preview.context.typeOut)+'</code></span></div>';
+    if(full?.error)html+='<p class="preview-warning" role="status"><strong>Cannot apply this change.</strong> '+esc(errorLabel(full.error,hypothetical))+' '+esc(full.error.message)+'</p>';
     if(allowed.ok){
       const fields=paramsHTML(p.draft,p.prefix.type,p.at,true);if(fields)html+='<div class="picker-params">'+fields+'</div>';
       if(p.kind==='adapters'){
@@ -1463,8 +1517,7 @@ assert_eq!(total, 10);`,
         if(row?.previewTruncated)html+='<p class="control-help">Preview capped at '+R.limits.preview+' items.</p>';
         if(row?.rust)html+='<pre class="preview-code"><code>'+esc(row.rust)+'</code></pre>';
       }
-      if(full?.error)html+='<p class="preview-warning">'+(full.error.stageIndex>p.at?'Following stages need adjustment. ':'')+esc(full.error.message)+'</p>';
-      else if(full?.result)html+='<div class="preview-result"><span class="preview-label">Pipeline result</span><code>'+esc(full.result.display)+'</code><span class="result-type">'+esc(full.result.type)+'</span></div>';
+      if(!full?.error&&full?.result)html+='<div class="preview-result"><span class="preview-label">Pipeline result</span><code>'+esc(full.result.display)+'</code><span class="result-type">'+esc(full.result.type)+'</span></div>';
     }else html+='<p class="preview-warning">'+esc(allowed.reason)+'</p>';
     html+='<p class="control-help">'+esc((Docs[def.id]?.closure)||def.detail)+'</p>';
     $('picker-preview').innerHTML=html;$('picker-add').disabled=!p.preview.canAdd;
@@ -1497,7 +1550,7 @@ assert_eq!(total, 10);`,
   function editParam(el) {
     const key=el.dataset.param,index=el.dataset.stageIndex,value=readControl(el);
     const method=index==='consumer'?state.config.consumer:state.config.stages[Number(index)];if(!method||method.params?.[key]===value)return;
-    commit(config=>{const m=index==='consumer'?config.consumer:config.stages[Number(index)];m.params={...m.params,[key]:value};});
+    commit(config=>{const m=index==='consumer'?config.consumer:config.stages[Number(index)];m.params={...m.params,[key]:value};},null,{allowInvalid:el.tagName!=='SELECT'});
   }
   function editPickerParam(el) {
     if(!state.picker)return;state.picker.draft.params={...state.picker.draft.params,[el.dataset.pickerParam]:readControl(el)};renderPickerPreview();
@@ -1512,7 +1565,7 @@ assert_eq!(total, 10);`,
       const field=document.createElement('textarea');field.value=text;field.style.cssText='position:fixed;opacity:0';document.body.append(field);field.select();let ok=false;try{ok=document.execCommand('copy');}catch(_){}field.remove();if(ok)toast(message);return ok;
     }
   }
-  function openModal(title,content) {closePicker(false);finishStageDrag(false);modalFocus=document.activeElement;$('modal-title').textContent=title;$('modal-body').innerHTML=content;$('modal').hidden=false;document.body.style.overflow='hidden';$('modal-close').focus();renderTrace();}
+  function openModal(title,content) {pausePlayback();closePicker(false);finishStageDrag(false);modalFocus=document.activeElement;$('modal-title').textContent=title;$('modal-body').innerHTML=content;$('modal').hidden=false;document.body.style.overflow='hidden';$('modal-close').focus();renderTrace();}
   function closeModal() {$('modal').hidden=true;document.body.style.overflow='';if(modalFocus?.isConnected)modalFocus.focus({preventScroll:true});}
   function showExamples() {
     const current=presetCode.get(evaluation.code);
@@ -1557,10 +1610,12 @@ assert_eq!(total, 10);`,
 
     const button=target.closest('button');if(!button||button.disabled)return;
     switch(button.id){
+      case 'error-dismiss':blockedChange=null;renderError();break;
       case 'load-example':showExamples();break;
       case 'picker-close':hideHelp();closePicker();break;
       case 'picker-add':applyCandidate();break;
       case 'trace-start':step(-state.trace.index);break;
+      case 'trace-play':togglePlayback();break;
       case 'trace-forward':step(1);break;
       case 'trace-backward':step(-1);break;
       case 'copy-code-btn':case 'modal-copy-code':copyText(evaluation.code,'Rust code copied.').then(ok=>{if(!ok)showCode();});break;
@@ -1570,7 +1625,7 @@ assert_eq!(total, 10);`,
   document.addEventListener('change',event=>{
     const el=event.target;clearTimeout(editTimer);
     if(el.id==='source-kind'){const s=R.sources.find(s=>s.id===el.value);commit(c=>{c.source={kind:s.id,input:s.defaultInput};c.stages=[];c.consumer=R.makeConsumer('collect',s.itemType);state.selected={kind:'source'};});}
-    else if(el.id==='source-input'){const value=el.value;if(value!==state.config.source.input)commit(c=>{c.source.input=value;});}
+    else if(el.id==='source-input'){const value=el.value;if(value!==state.config.source.input)commit(c=>{c.source.input=value;},null,{allowInvalid:true});}
     else if(el.dataset.param)editParam(el);
     else if(el.dataset.pickerParam)editPickerParam(el);
   });
@@ -1578,7 +1633,7 @@ assert_eq!(total, 10);`,
     const el=event.target;
     if(el.id==='picker-search'){state.picker.query=el.value;renderPickerList();}
 
-    else if(el.id==='source-input'){clearTimeout(editTimer);const value=el.value;editTimer=setTimeout(()=>{if(value!==state.config.source.input)commit(c=>{c.source.input=value;});},300);}
+    else if(el.id==='source-input'){clearTimeout(editTimer);const value=el.value;editTimer=setTimeout(()=>{if(value!==state.config.source.input)commit(c=>{c.source.input=value;},null,{allowInvalid:true});},300);}
     else if(el.dataset.param&&el.tagName!=='SELECT'){clearTimeout(editTimer);const id=el.id;editTimer=setTimeout(()=>{const live=$(id);if(live)editParam(live);},250);}
     else if(el.dataset.pickerParam&&el.tagName!=='SELECT'){clearTimeout(editTimer);const id=el.id;editTimer=setTimeout(()=>{const live=$(id);if(live)editPickerParam(live);},250);}
   });
@@ -1586,12 +1641,14 @@ assert_eq!(total, 10);`,
   $('picker-list').addEventListener('focusin',event=>{const option=event.target.closest('[data-pick]');if(option&&state.picker?.activeId!==option.dataset.pick)selectCandidate(option.dataset.pick);});
   $('pipeline').addEventListener('mouseover',event=>{const token=event.target.closest('[data-origins]');if(token&&!state.pinned)highlight(JSON.parse(token.dataset.origins));});
   $('pipeline').addEventListener('mouseout',event=>{if(!state.pinned&&!event.relatedTarget?.closest?.('[data-origins]'))highlight(null);});
-  $('pipeline').addEventListener('focusin',event=>{const token=event.target.closest('[data-origins]');if(token&&!state.pinned)highlight(JSON.parse(token.dataset.origins));});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){pausePlayback();renderTrace();}});
+  $('pipeline').addEventListener('pointerdown',()=>{pausePlayback();renderTrace();});
+  $('pipeline').addEventListener('focusin',event=>{pausePlayback();renderTrace();const token=event.target.closest('[data-origins]');if(token&&!state.pinned)highlight(JSON.parse(token.dataset.origins));});
   $('pipeline').addEventListener('focusout',()=>{if(!state.pinned)highlight(null);});
   function moveStage(from, to) {
     if (from === to || to < 0 || to >= state.config.stages.length) return;
     const name = state.config.stages[from].id;
-    commit(config => {
+    return commit(config => {
       const [stage] = config.stages.splice(from, 1);
       config.stages.splice(to, 0, stage);
       state.selected = {kind: 'stage', index: to};
@@ -1609,12 +1666,14 @@ assert_eq!(total, 10);`,
     }
     if (to === drag.to) return;
     drag.to = to;
+    const invalid=to!==null&&!!drag.invalidMoves[to];
+    drag.preview?.classList.toggle('drop-invalid',invalid);
     for (const row of drag.rows) {
       row.el.classList.remove('drop-before', 'drop-after');
-      const shift = to === null ? 0 : row.index > drag.from && row.index <= to ? -10 : row.index < drag.from && row.index >= to ? 10 : 0;
+      const shift = to === null || invalid ? 0 : row.index > drag.from && row.index <= to ? -10 : row.index < drag.from && row.index >= to ? 10 : 0;
       row.el.style.setProperty('--drag-shift', shift + 'px');
     }
-    if (to === null || to === drag.from) return;
+    if (to === null || to === drag.from || invalid) return;
     if (next < 0) rows.at(-1)?.el.classList.add('drop-after');
     else rows[next].el.classList.add('drop-before');
   }
@@ -1644,10 +1703,11 @@ assert_eq!(total, 10);`,
     $('pipeline').classList.remove('reordering');
     $('pipeline').querySelectorAll('.drop-before,.drop-after').forEach(el => el.classList.remove('drop-before', 'drop-after'));
     if (drag.handle.hasPointerCapture(drag.pointerId)) drag.handle.releasePointerCapture(drag.pointerId);
+    let moved=false;
     if (apply && drag.active && drag.to !== null && drag.to !== drag.from) {
-      moveStage(drag.from, drag.to);
-      $('drag-stage-' + drag.to)?.focus({preventScroll: true});
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      moved=moveStage(drag.from, drag.to);
+
+      if (moved&&!matchMedia('(prefers-reduced-motion: reduce)').matches) {
         const order = drag.rows.map(row => row.index);
         order.splice(drag.to, 0, order.splice(drag.from, 1)[0]);
         order.forEach((previous, index) => {
@@ -1658,6 +1718,20 @@ assert_eq!(total, 10);`,
             {transform: 'translate(0, 0)', opacity: 1}
           ], {duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)'});
         });
+      }
+    }
+    if(drag.active){
+      const index=moved?drag.to:drag.from;
+      const card=$('stage-'+index);
+      if(document.activeElement?.matches('[data-drag-stage]'))document.activeElement.blur();
+      highlightStage(null);
+      releasedStage=String(index);
+      if(card&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const style=getComputedStyle(card);
+        card.animate([
+          {borderColor:style.getPropertyValue('--accent-line'),boxShadow:'0 0 0 2px '+style.getPropertyValue('--accent-line')},
+          {borderColor:style.borderColor,boxShadow:style.boxShadow}
+        ],{duration:220,easing:'ease-out'});
       }
     }
   }
@@ -1673,6 +1747,10 @@ assert_eq!(total, 10);`,
     stageDrag = {handle, row, from: Number(row.dataset.stageRow),
       pointerId: event.pointerId, startX: event.clientX, startY: event.clientY,
       x: event.clientX, y: event.clientY, to: null, active: false,
+      invalidMoves:state.config.stages.map((_,to)=>{
+        const candidate=clone(state.config),[stage]=candidate.stages.splice(Number(row.dataset.stageRow),1);
+        candidate.stages.splice(to,0,stage);return R.evaluate(candidate).error;
+      }),
       rows: [...$('pipeline').querySelectorAll('[data-stage-row]')].map(el => {
         el.getAnimations().forEach(animation => animation.cancel());
         const rect = el.getBoundingClientRect();
@@ -1724,8 +1802,8 @@ assert_eq!(total, 10);`,
     if (handle && !handle.disabled && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
       event.preventDefault();
       const from = Number(handle.dataset.dragStage), to = from + (event.key === 'ArrowUp' ? -1 : 1);
-      moveStage(from, to);
-      $('drag-stage-' + Math.max(0, Math.min(to, state.config.stages.length - 1)))?.focus({preventScroll: true});
+      const moved=moveStage(from, to);
+      $('drag-stage-' + (moved?to:from))?.focus({preventScroll: true});
       return;
     }
     if(event.key==='Escape'){if(!$('method-help').hidden){hideHelp();return;}if(!$('modal').hidden)closeModal();else if(state.picker)closePicker();else{state.pinned=null;highlight(null);if(state.trace.active)exitTrace();}return;}
