@@ -138,13 +138,13 @@ body:has(.iterator-atlas) { overflow-x: clip; }
     #pipeline { min-width: 0; }
 
     .stage { position: relative; border: 1px solid var(--line); background: var(--paper); border-radius: 8px; padding: 12px 14px; scroll-margin-top: 20px; }
-    .stage.selected, .stage.trace-active { border-color: var(--accent-line); }
-    .stage[data-stage-row] { cursor: grab; }
+    .stage.trace-active { border-color: var(--accent-line); }
+    .stage[data-stage-row]:has(.stage-drag-handle:not(:disabled)) { cursor: grab; }
     .stage[data-stage-row],.stage-drag-preview { padding-left: 52px; }
     .stage[data-stage-row] input,.stage[data-stage-row] select { cursor: auto; }
     .stage[data-stage-row] label { cursor: default; }
-    button.stage-drag-handle { position: absolute; top: 10px; bottom: 10px; left: 8px; width: 28px; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--soft); color: var(--muted); cursor: grab; touch-action: none; }
-    .stage-drag-handle:hover,.stage-drag-handle:focus-visible { color: var(--ink); border-color: var(--line-strong); }
+    button.stage-drag-handle { position: absolute; top: 0; bottom: 0; left: 0; width: 28px; min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; border: 0; border-right: 1px solid var(--line); border-radius: 7px 0 0 7px; background: var(--soft); color: var(--muted); cursor: grab; touch-action: none; }
+
     .drag-dots { width: 14px; height: 42px; background: radial-gradient(circle, currentColor 1.5px, transparent 2px) center / 7px 7px; pointer-events: none; }
     .stage-drag-handle:disabled { cursor: default; }
     .reordering { user-select: none; }
@@ -237,12 +237,15 @@ body:has(.iterator-atlas) { overflow-x: clip; }
     .control-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; flex: 1 1 170px; max-width: 320px; }
     .control-field label { color: var(--ink); font-size: .875rem; }
     .control-field input[type="number"] { font-family: var(--mono); }
-    .adapter-head { flex-wrap: wrap; justify-content: flex-start; }
+    .adapter-head { display: grid; grid-template-columns: minmax(0,1fr) auto 28px; align-items: start; }
+    .adapter-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+    .adapter-head .stage-actions { margin: 4px 0 0; }
+    .adapter-head .stage-type { margin: 8px 0 0; max-width: 90px; }
     .adapter-head .control-field { flex: 0 1 auto; flex-direction: row; align-items: center; max-width: 100%; }
     .adapter-head .control-field label { flex-shrink: 0; }
     .adapter-head .control-field select { width: auto; min-width: 0; max-width: 180px; }
     .adapter-head .control-field input { width: 100px; min-width: 0; }
-    .adapter-head .stage-type { margin-left: auto; }
+
 
     .control-help { color: var(--muted); font-size: .875rem; line-height: 1.55; }
     .stage-error,.preview-warning { color: var(--ink); background: var(--soft); border-left: 2px solid var(--accent-line); padding: 9px 11px; font-size: .875rem; line-height: 1.55; margin-top: 12px; overflow-wrap: anywhere; }
@@ -360,7 +363,8 @@ body:has(.iterator-atlas) { overflow-x: clip; }
       .sequence-actions .action-label { display: none; }
       .sequence-actions .icon { display: block; width: 20px; height: 20px; }
       .stage[data-stage-row],.stage-drag-preview { padding-left: 44px; }
-      button.stage-drag-handle { left: 6px; }
+      .adapter-head { grid-template-columns: minmax(0,1fr) auto 30px; }
+      .adapter-head .stage-type { max-width: 60px; }
 
       .sequence-actions .icon-btn { width: 34px; height: 36px; }
       .stage-head { gap: 5px; flex-wrap: wrap; }
