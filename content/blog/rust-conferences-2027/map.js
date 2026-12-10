@@ -7,11 +7,11 @@
     { name: 'Rust Nation UK', city: 'London, UK', coordinates: [51.5074, -0.1278], dates: 'February 18, 2027' },
     { name: 'TokioConf', city: 'Portland, USA', coordinates: [45.5152, -122.6784], dates: 'April 26-27, 2027' },
     { name: 'RustWeek', city: 'Utrecht, Netherlands', coordinates: [52.0907, 5.1214], dates: 'May 24-29, 2027' },
-    { name: 'RustConf', city: 'Vancouver, Canada + Online', coordinates: [49.2827, -123.1207], dates: 'September 7-10, 2027' },
+    { name: 'RustConf', city: 'Vancouver, Canada + Online', coordinates: [49.2827, -123.1207], dates: 'September 7-10, 2027 (talks September 8-9)' },
     { name: 'Oxidize', city: 'Berlin, Germany', coordinates: [52.5200, 13.4050], dates: 'September 14-16, 2027' },
     { name: 'EuroRust', city: 'Prague, Czech Republic + Online', coordinates: [50.0755, 14.4378], dates: 'October 13-16, 2027 (talks October 14-15)' },
     { name: 'FOSDEM Rust Devroom', city: 'Brussels, Belgium', coordinates: [50.8503, 4.3517], dates: 'January 31, 2027' },
-    { name: 'Rust Verification Workshop', city: 'Copenhagen, Denmark', coordinates: [55.6761, 12.5683], dates: '2027 — dates to be announced' },
+    { name: 'Rust Verification Workshop', city: 'Copenhagen, Denmark', coordinates: [55.6761, 12.5683], dates: 'April 12-13, 2027' },
     { name: 'PLRust', city: 'Kyoto, Japan', coordinates: [35.0116, 135.7681], dates: 'March 15, 2027' }
   ];
 
