@@ -333,8 +333,8 @@ article {
     width: 32px;
     height: 32px;
     transition:
-        fill 0.2s ease-in-out,
-        transform 0.2s ease-in-out;
+        fill var(--control-transition-duration) ease,
+        transform var(--control-transition-duration) ease;
 }
 
 .share-icons a svg:hover {
@@ -569,8 +569,8 @@ article {
     cursor: pointer;
     opacity: 0;
     transition:
-        opacity 0.2s ease,
-        background-color 0.2s ease;
+        opacity var(--control-transition-duration) ease,
+        background-color var(--control-transition-duration) ease;
     /* Clipboard SVG icon as background */
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='9' y='9' width='13' height='13' rx='2' ry='2'%3E%3C/rect%3E%3Cpath d='M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1'%3E%3C/path%3E%3C/svg%3E");
     background-repeat: no-repeat;

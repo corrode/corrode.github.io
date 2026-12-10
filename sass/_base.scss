@@ -35,6 +35,16 @@
         url("/fonts/BebasNeue-Bold.woff2") format("woff2");
 }
 
+:root {
+    --control-transition-duration: 150ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :root {
+        --control-transition-duration: 0s;
+    }
+}
+
 *,
 *::before,
 *::after {
@@ -327,7 +337,7 @@ nav {
         }
     }
 
-    @media (min-width: 951px) {
+    @media (min-width: 1201px) {
         .menu > li {
             margin-inline: calc(1.25rem - 10px);
         }
@@ -349,7 +359,7 @@ nav {
                 border-radius: inherit;
                 background-color: currentColor;
                 opacity: 0;
-                transition: opacity 150ms ease;
+                transition: opacity var(--control-transition-duration) ease;
                 pointer-events: none;
             }
 
@@ -367,13 +377,6 @@ nav {
                 outline-offset: -2px;
             }
         }
-
-        @media (prefers-reduced-motion: reduce) {
-            .menu .nav-item::before,
-            #theme-toggle::before {
-                transition: none;
-            }
-        }
     }
 
     .cta-button {
@@ -384,8 +387,8 @@ nav {
         border: 2px solid $brightPrim;
         font-weight: 600;
         transition:
-            background-color 0.2s ease,
-            border-color 0.2s ease;
+            background-color var(--control-transition-duration) ease,
+            border-color var(--control-transition-duration) ease;
 
         &:hover {
             background-color: $brightScnd;
@@ -423,7 +426,7 @@ nav {
         }
     }
 
-    @media (max-width: 950px) {
+    @media (max-width: 1200px) {
         margin: 20px auto;
 
         #icon-sun path {
@@ -632,8 +635,8 @@ ul {
     border: none;
     cursor: pointer;
     transition:
-        background-color 0.3s ease,
-        opacity 0.3s ease;
+        background-color var(--control-transition-duration) ease,
+        opacity var(--control-transition-duration) ease;
     font-size: 1.1em;
     font-weight: 500;
 }
@@ -838,7 +841,7 @@ details summary {
 .toc a {
     color: white;
     text-decoration-color: rgba(white, 0.1);
-    transition: text-decoration-color 0.1s ease-out;
+    transition: text-decoration-color var(--control-transition-duration) ease;
 }
 
 .toc a:hover {
@@ -966,7 +969,7 @@ details summary {
     display: inline-block;
     margin-left: 4px;
     opacity: 0.6;
-    transition: opacity 0.2s ease;
+    transition: opacity var(--control-transition-duration) ease;
 }
 
 .external-link:hover::after {
