@@ -37,7 +37,7 @@
 
 .footer-links a {
     text-decoration: none;
-    transition: color 0.2s ease;
+    transition: color var(--control-transition-duration) ease;
     color: white;
 }
 
@@ -75,7 +75,7 @@
         background-color: rgba(255, 255, 255, 0.05);
         border-radius: 8px;
         font-size: 1rem;
-        transition: background-color 0.2s ease;
+        transition: background-color var(--control-transition-duration) ease;
     }
 
     .footer-links a:hover {
@@ -104,8 +104,8 @@
     text-decoration-color: color-mix(in srgb, currentColor 50%, transparent);
     text-underline-offset: 2px;
     transition:
-        color 0.2s ease,
-        text-decoration-color 0.2s ease;
+        color var(--control-transition-duration) ease,
+        text-decoration-color var(--control-transition-duration) ease;
 }
 
 .newsletter-callout.skew-top {

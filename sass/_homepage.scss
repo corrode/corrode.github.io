@@ -138,8 +138,8 @@
     cursor: pointer;
     text-decoration: none;
     transition:
-        background-color 0.3s,
-        transform 0.2s;
+        background-color var(--control-transition-duration) ease,
+        transform var(--control-transition-duration) ease;
 }
 
 .hero-ctas {
