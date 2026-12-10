@@ -20,6 +20,8 @@ Come say hi if you see us at any of these events! (We'll bring [Rust in Producti
 
 ### TOKYO RUSTACEANS (Tokyo, Japan)
 
+[![TOKYO RUSTACEANS](tokyo-rustaceans.jpg)](https://lp.tokyo-rustaceans.com/)
+
 TOKYO RUSTACEANS brings together people building with Rust and working on its ecosystem for an afternoon of talks in Tokyo. Speakers include RustOwl author Yuki Okamoto and Rust compiler team member Takayuki Maeda. A social gathering follows the talks and is included in the ticket.
 
 - **When**: January 31, 2027, 13:00-19:00 JST
