@@ -1,7 +1,7 @@
 +++
 title = "Rust Conferences 2027"
 date = 2026-10-01
-updated = 2026-11-17
+updated = 2026-12-10
 template = "article.html"
 draft = false
 [extra]
@@ -10,7 +10,7 @@ hero = "teaching.svg"
 series = "Rust Insights"
 +++
 
-Planning your Rust conference trips for 2027? Here are the conferences with confirmed dates so far, followed by announced Rust tracks and workshops. Some workshop dates are still to be announced. We'll add more conferences, ticket prices, and call for proposals (CFP) deadlines as organizers announce them.
+Planning your Rust conference trips for 2027? Here are the conferences with confirmed dates so far, followed by announced Rust tracks and workshops. We'll add more conferences, ticket prices, and call for proposals (CFP) deadlines as organizers announce them.
 
 Come say hi if you see us at any of these events! (We'll bring [Rust in Production](/podcast) stickers.) For the 2026 events, see [Rust Conferences 2026](/blog/rust-conferences-2026/).
 
@@ -28,8 +28,8 @@ Rust Nation returns to London with a one-day, three-track conference at a new ve
 - **Where**: 1 Basinghall Avenue, London, UK
 - **Format**: 1 day of talks across 3 tracks
 - **Focus**: Rust developers of all experience levels
-- **Tickets**: Early-bird tickets are on sale; workshop tickets will be announced separately.
-- **CFP**: [Announced as open](https://www.linkedin.com/posts/rust-nation_rustlang-rust-activity-7497654419044384768-9TS4); no closing date confirmed yet.
+- **Tickets**: See the [ticket page](https://tickets.rustnationuk.com/events/vitisevents/2366632) for current availability; workshop tickets will be announced separately.
+- **CFP**: [Closed](https://cfp.rustnationuk.com/) — submissions closed October 31, 2026.
 - **Links**: [Website](https://www.rustnationuk.com/) | [Tickets](https://tickets.rustnationuk.com/events/vitisevents/2366632)
 
 ## Q2 2027
@@ -41,9 +41,9 @@ Rust Nation returns to London with a one-day, three-track conference at a new ve
 After its first edition in 2026, TokioConf returns to Portland. The talks focus on practical Rust: building and shipping software, architecture, testing, performance, and working with Tokio.
 
 - **When**: April 26-27, 2027
-- **Where**: The Armory, Portland, Oregon, USA
+- **Where**: Portland Center Stage at The Armory, Portland, Oregon, USA
 - **Focus**: Practical Rust and Tokio
-- **CFP**: [Open](https://sessionize.com/tokioconf-2027/) — closes November 30, 2026 at 11:59 PM Pacific.
+- **CFP**: [Closed](https://sessionize.com/tokioconf-2027/) — submissions closed November 30, 2026 at 11:59 PM Pacific.
 - **Links**: [Website](https://www.tokioconf.com/) | [CFP Announcement](https://tokio.rs/blog/2026-10-06-tokioconf-2027-cfp)
 
 ### RustWeek (Utrecht, Netherlands)
@@ -66,12 +66,13 @@ RustWeek brings the Rust community together in Utrecht for talks, workshops, a h
 
 [![RustConf](rustconf.jpg)](https://rustconf.com/)
 
-Hosted by the Rust Foundation, RustConf heads to Vancouver in 2027, with online participation available too. More details about the program are still to come.
+Hosted by the Rust Foundation, RustConf heads to the Vancouver Convention Centre in 2027, with online participation available too. The main conference runs September 8-9, with workshops on September 7 and an UnConference on September 10. Workshops and the UnConference are add-on experiences.
 
-- **When**: September 7-10, 2027
-- **Where**: Vancouver, Canada, and online
+- **When**: September 7-10, 2027 (main conference September 8-9)
+- **Where**: Vancouver Convention Centre, Vancouver, Canada, and online
+- **Format**: 2 days of talks, with optional workshop and UnConference days
 - **Focus**: Rust and its open-source ecosystem
-- **Links**: [Website](https://rustconf.com/)
+- **Links**: [Website](https://rustconf.com/) | [2027 Schedule and Venue (PDF)](https://rustconf.com/wp-content/uploads/2026/11/RustConf-2027-Prospectus-v2.pdf)
 
 ### Oxidize (Berlin, Germany)
 
@@ -113,21 +114,21 @@ The Rust Devroom returns to FOSDEM for a full day of talks on the language, tool
 - **Where**: ULB Solbosch campus, Brussels, Belgium
 - **Format**: Rust track within FOSDEM 2027
 - **Focus**: Rust in free and open-source software
-- **Pricing**: Free
-- **CFP**: [Open](https://pretalx.fosdem.org/fosdem-2027/cfp) — closes November 20, 2026 at 23:59 CET. Select the Rust track when submitting. The organizers have corrected the December 1 deadline in the original announcement.
+- **Pricing**: [Free, no registration required](https://fosdem.org/2027/practical/)
+- **CFP**: Closed — submissions closed November 20, 2026 at 23:59 CET. The organizers corrected the December 1 deadline in the original announcement.
 - **Links**: [Devroom Website](https://rust-fosdem.github.io/) | [CFP Deadline Correction](https://lists.fosdem.org/hyperkitty/list/fosdem@lists.fosdem.org/message/ZZZZTV3WROFLN3ZCJIQB7PP2OY24SRA5/)
 
 ### Rust Verification Workshop (Copenhagen, Denmark)
 
-[![Rust Verification Workshop at ETAPS](rust-verification.jpg)](https://etaps.org/2027/cfp/)
+[![Rust Verification Workshop at ETAPS](rust-verification.jpg)](https://etaps.org/2027/colocated-events/)
 
-ETAPS explicitly lists the Rust Verification Workshop as a co-located event for 2027. The workshop's own dates and program are still to be announced; the main ETAPS dates aren't a confirmed workshop schedule.
+The seventh Rust Verification Workshop takes place on April 12-13 in Copenhagen, co-located with ETAPS 2027. The workshop program is still to be announced.
 
-- **When**: TBA
+- **When**: April 12-13, 2027
 - **Where**: Copenhagen, Denmark
 - **Format**: Research workshop, co-located with ETAPS 2027
 - **Focus**: Verification of Rust programs
-- **Links**: [ETAPS 2027 Announcement](https://etaps.org/2027/cfp/)
+- **Links**: [ETAPS 2027 Workshop Dates](https://etaps.org/2027/colocated-events/)
 
 ### PLRust (Kyoto, Japan)
 
