@@ -4,6 +4,7 @@
 
   // City coordinates, not venue locations. Unconfirmed editions are omitted.
   const conferences = [
+    { name: 'TOKYO RUSTACEANS', city: 'Tokyo, Japan', coordinates: [35.6762, 139.6503], dates: 'January 31, 2027' },
     { name: 'Rust Nation UK', city: 'London, UK', coordinates: [51.5074, -0.1278], dates: 'February 18, 2027' },
     { name: 'TokioConf', city: 'Portland, USA', coordinates: [45.5152, -122.6784], dates: 'April 26-27, 2027' },
     { name: 'RustWeek', city: 'Utrecht, Netherlands', coordinates: [52.0907, 5.1214], dates: 'May 24-29, 2027' },
