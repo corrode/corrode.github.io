@@ -327,6 +327,55 @@ nav {
         }
     }
 
+    @media (min-width: 951px) {
+        .menu > li {
+            margin-inline: calc(1.25rem - 10px);
+        }
+
+        .menu .nav-item,
+        #theme-toggle {
+            position: relative;
+            isolation: isolate;
+            min-height: 40px;
+            padding: 8px 10px;
+            border-radius: 8px;
+
+            // Fade the wash independently so it follows the current theme's ink.
+            &::before {
+                content: "";
+                position: absolute;
+                inset: 0;
+                z-index: -1;
+                border-radius: inherit;
+                background-color: currentColor;
+                opacity: 0;
+                transition: opacity 150ms ease;
+                pointer-events: none;
+            }
+
+            &:hover,
+            &:focus-visible {
+                color: inherit;
+
+                &::before {
+                    opacity: 0.06;
+                }
+            }
+
+            &:focus-visible {
+                outline: 2px solid currentColor;
+                outline-offset: -2px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .menu .nav-item::before,
+            #theme-toggle::before {
+                transition: none;
+            }
+        }
+    }
+
     .cta-button {
         background-color: $brightPrim;
         color: white;
