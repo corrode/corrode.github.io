@@ -223,9 +223,11 @@
     }
 }
 
-@media (width <= 50em) {
+@media (width <= 70em) {
     .home-about-inner {
         grid-template-columns: minmax(0, 1fr);
+        max-width: 40rem;
+        gap: 2rem;
     }
 
     .home-about-text {
