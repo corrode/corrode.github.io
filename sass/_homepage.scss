@@ -96,6 +96,160 @@
     }
 }
 
+.home-about {
+    padding: clamp(4rem, 8vw, 7rem) 1.5rem clamp(0rem, 1vw, 1rem);
+    background-color: $brightBgrdLight;
+    text-align: left;
+    scroll-margin-top: 2rem;
+}
+
+.home-about-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    align-items: center;
+    gap: clamp(2rem, 5vw, 5rem);
+    max-width: 1200px;
+    margin-inline: auto;
+}
+
+.home-about-text {
+    padding-bottom: 1.5rem;
+
+    h2 {
+        margin: 0 0 1.5rem;
+        font-size: clamp(2.25rem, 4vw, 3.5rem);
+        line-height: 1.15;
+        letter-spacing: -0.025em;
+        text-transform: none;
+
+        &::after {
+            content: none;
+        }
+    }
+
+    p {
+        margin: 0 0 1.25rem;
+    }
+
+    strong {
+        --marker-color: #{rgba($brightBgrd, 0.3)};
+        font-weight: 600;
+        background-image: linear-gradient(
+            var(--marker-angle, 179deg),
+            transparent 8%,
+            var(--marker-color) 9%,
+            var(--marker-color) 91%,
+            transparent 92%
+        );
+        padding: 0.12em 0.25em 0.1em 0.12em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
+    }
+
+    p:nth-of-type(2) strong:first-of-type {
+        --marker-angle: 181deg;
+        padding-inline: 0.22em 0.12em;
+    }
+
+    p:nth-of-type(2) strong:last-of-type {
+        --marker-angle: 179.5deg;
+        padding-block: 0.06em 0.14em;
+    }
+
+}
+
+.home-about-portrait {
+    position: relative;
+    isolation: isolate;
+    width: 100%;
+    max-width: 520px;
+    justify-self: center;
+    // Let the following section's angled edge overlap the portrait's lower edge.
+    align-self: end;
+
+    img {
+        display: block;
+        width: 100%;
+        height: auto;
+    }
+}
+
+.home-about-highlights {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    span {
+        position: absolute;
+        height: 19%;
+        background-color: $brightBgrd;
+    }
+
+    // Like the hero's highlights, with stronger rotations so neighboring strips overlap.
+    span:nth-child(1) {
+        top: 7%;
+        left: 7%;
+        width: 83%;
+        transform: rotate(-5deg);
+    }
+
+    span:nth-child(2) {
+        top: 25%;
+        left: 2%;
+        width: 96%;
+        transform: rotate(3deg);
+    }
+
+    span:nth-child(3) {
+        top: 43%;
+        left: 6%;
+        width: 86%;
+        transform: rotate(-4deg);
+    }
+
+    span:nth-child(4) {
+        top: 61%;
+        left: 3%;
+        width: 94%;
+        transform: rotate(2.5deg);
+    }
+
+    span:nth-child(5) {
+        top: 79%;
+        left: 5%;
+        width: 90%;
+        transform: rotate(-3deg);
+    }
+}
+
+@media (width <= 70em) {
+    .home-about-inner {
+        grid-template-columns: minmax(0, 1fr);
+        max-width: 40rem;
+        gap: 2rem;
+    }
+
+    .home-about-text {
+        padding-bottom: 0;
+    }
+
+    .home-about-portrait {
+        width: min(100%, 360px);
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    .home-about {
+        background-color: $darkBgrd;
+    }
+
+    .home-about-text strong {
+        --marker-color: #{$brightBgrd};
+        color: $brightPrim;
+    }
+}
+
 .call-to-action {
     padding: 10px 0px 80px;
     background-color: $heroDark;
