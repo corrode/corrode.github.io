@@ -182,44 +182,30 @@
 
     span {
         position: absolute;
-        height: 19%;
+        height: 20%;
         background-color: $brightBgrd;
     }
 
-    // Like the hero's highlights, with stronger rotations so neighboring strips overlap.
+    // Frame the head and shoulders with the hero's highlights, leaving the lower portrait clear.
     span:nth-child(1) {
-        top: 7%;
+        top: 9%;
         left: 7%;
         width: 83%;
         transform: rotate(-5deg);
     }
 
     span:nth-child(2) {
-        top: 25%;
+        top: 30%;
         left: 2%;
         width: 96%;
         transform: rotate(3deg);
     }
 
     span:nth-child(3) {
-        top: 43%;
-        left: 6%;
-        width: 86%;
-        transform: rotate(-4deg);
-    }
-
-    span:nth-child(4) {
-        top: 61%;
-        left: 3%;
-        width: 94%;
-        transform: rotate(2.5deg);
-    }
-
-    span:nth-child(5) {
-        top: 79%;
+        top: 51%;
         left: 5%;
         width: 90%;
-        transform: rotate(-3deg);
+        transform: rotate(-4deg);
     }
 }
 
