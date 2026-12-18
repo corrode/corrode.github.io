@@ -78,23 +78,20 @@ I maintain open-source Rust projects including [lychee](https://github.com/lyche
 I teach Rust from first principles.
 Together, we model your domain, design APIs, and use design patterns that make refactoring and testing easy.
 
-## Why LLMs Alone Are Not Enough
+## Keep Your Team in Control of the Code
 
-AI is great at code generation, but maintaining a system in production requires more than that.
-How do you review code, and how do you put the right safeguards in place to make the system reliable and extensible for future feature requests?
-With the right guidance, you can focus on the code that matters most and learn how to build reliable systems that allow for future growth.
+Sure, AI can write working Rust code, but you still decide on architecture and system design. Maintenance still takes engineering judgment.
 
-## You Stay In Control With The Right Guardrails
+Teams I work with end up with a Rust codebase they can fully understand and control.
+Code gets reviewed and stays manageable, and your engineers learn how to write not only working but production-grade Rust code along the way.
 
-Solid foundations matter more than ever.
-Together, we make the architecture understandable and use static analysis, testing, profiling, and CI/CD to catch regressions early.
-
-This covers:
+We cover:
 
 - Domain modeling and type-driven design
 - API and architecture review
 - Async Rust, including handling cancellation and shared state
 - Crate selection and dependency management
+- Assessing abstractions and dependencies
 - Building fast feedback loops with unit tests
 
 For more background, see the [C++ to Rust migration guide](/learn/migration-guides/cpp-to-rust/) and [Python to Rust migration guide](/learn/migration-guides/python-to-rust/), or read about [Rust in foundational software](/blog/foundational-software/).

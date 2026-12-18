@@ -143,7 +143,7 @@ I host the <a href="/podcast">Rust in Production Podcast</a>, where I've had mor
 
 <article class="pro-value-item">
 <h3><span class="highlight">Review Rust</span> With Confidence</h3>
-<p>Learn to spot accidental complexity, unnecessary clones, weak type models, and overly complex abstractions.</p>
+<p>Learn how to review changes. Let's see if a simpler design works. You practice explaining trade-offs and how to judge Rust code and design decisions no matter if the code came from you, a colleague, or an AI tool.</p>
 <img src="/mentoring/ferris-builder.png" alt="Ferris the Crab surfing" class="pro-value-image" />
 </article>
 
@@ -171,6 +171,10 @@ I host the <a href="/podcast">Rust in Production Podcast</a>, where I've had mor
   {
     "q": "What can I expect from a session?",
     "a": "We work on a concrete problem that matters to you: pairing in your repository, reviewing a pull request, or comparing architecture options. I ask questions and explain trade-offs rather than just fixing the code for you. You leave with concrete next steps and an understanding you can apply to the next problem."
+  },
+  {
+    "q": "Can I bring AI-generated code to a session?",
+    "a": "Yes. Bring the code and the problem you were trying to solve. We'll work through the parts you're unsure about, test its assumptions, and compare alternatives. The goal is for you to understand the result well enough to change it and explain your decisions, not just get it working."
   },
   {
     "q": "How often do we meet, and will it fit my schedule?",
