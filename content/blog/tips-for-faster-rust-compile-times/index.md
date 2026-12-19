@@ -1,7 +1,7 @@
 +++
 title = "Tips For Faster Rust Compile Times"
 date = 2024-01-12
-updated = 2026-11-17
+updated = 2026-12-19
 draft = false
 template = "article.html"
 [extra]
@@ -49,6 +49,7 @@ Click here to expand the table of contents.
   - [Disable Unused Features Of Crate Dependencies](#disable-unused-features-of-crate-dependencies)
   - [Add Features For Expensive Code](#add-features-for-expensive-code)
   - [Find The Root Cause For Rebuilds](#find-the-root-cause-for-rebuilds)
+  - [Tell Cargo When To Rerun Build Scripts](#tell-cargo-when-to-rerun-build-scripts)
   - [Cache Dependencies With sccache](#cache-dependencies-with-sccache)
   - [Cranelift: The Alternative Rust Compiler](#cranelift-the-alternative-rust-compiler)
   - [Switch To A Faster Linker](#switch-to-a-faster-linker)
@@ -77,7 +78,7 @@ Click here to expand the table of contents.
   - [Disable Incremental Compilation In CI](#disable-incremental-compilation-in-ci)
   - [Turn Off Debuginfo](#turn-off-debuginfo)
   - [Deny Warnings Through An Environment Variable](#deny-warnings-through-an-environment-variable)
-  - [Switch To A Faster Github Actions Runner](#switch-to-a-faster-github-actions-runner)
+  - [Switch To A Faster GitHub Actions Runner](#switch-to-a-faster-github-actions-runner)
 - [Faster Docker Builds](#faster-docker-builds)
   - [Use `cargo-chef` To Speed Up Docker Builds](#use-cargo-chef-to-speed-up-docker-builds)
   - [Consider Earthly For Better Build Caching](#consider-earthly-for-better-build-caching)
@@ -394,7 +395,7 @@ enables another expensive code path.
 
 Sometimes many crates rebuild even when no code has changed, often due to environment variable differences between build processes (like your Makefile builds vs rust-analyzer vs CI builds).
 
-Use cargo's fingerprint logging to identify exactly why rebuilds are triggered:
+Use Cargo's fingerprint logging to identify exactly why rebuilds are triggered:
 
 ```bash
 export CARGO_LOG="cargo::core::compiler::fingerprint=info"
@@ -435,6 +436,33 @@ Once you identify the cause, ensure consistency across all your build processes.
 This debugging approach can dramatically reduce unnecessary rebuilds when different tools use inconsistent environments.
 
 Credit: This technique was mentioned in [this write-up](https://github.com/twitu/twitu/blob/54a8915eac80562a15824988bac629583e6befd1/fixing-frequent-full-rust-builds-with-cargo-fingerprints.md) by [Ishan Bhanuka](https://github.com/twitu).
+
+### Tell Cargo When To Rerun Build Scripts
+
+Did you know that a change in your `README.md` can trigger a rebuild of your Rust bindings?
+By default, Cargo runs your `build.rs` script whenever it detects a change in *any* file in your package, including documentation files.
+That's why you should tell Cargo exactly which files your build script depends on.
+
+Add this line to `build.rs`:
+
+```rust
+// In this case, the build script depends on `schema.json`.
+println!("cargo::rerun-if-changed=schema.json");
+```
+
+This line means "rerun the build script if `schema.json` changes". You can add multiple lines for multiple files.
+If `schema.json` imports other files, add those too. Otherwise, Cargo won't detect relevant changes and your compilation output might be out of date.
+
+You can also track a directory.
+If the output depends on an environment variable which can change between builds, you can use
+`cargo::rerun-if-env-changed=NAME` for that input.
+
+To check the fix, build once, edit the README, then run `cargo build -vv`.
+You shouldn't see Cargo run your build script.
+Now edit `schema.json` and run it again.
+This time, Cargo should rerun your build script.
+
+For more information, see [Change Detection in the Cargo Book](https://doc.rust-lang.org/cargo/reference/build-scripts.html#change-detection).
 
 ### Cache Dependencies With sccache
 
@@ -1025,7 +1053,7 @@ Many of the techniques in this article also apply to CI builds. For CI-specific 
 
 ### Use A Cache For Your Dependencies
 
-For GitHub actions in particular you can also use [Swatinem/rust-cache](https://github.com/Swatinem/rust-cache).
+For GitHub Actions in particular you can also use [Swatinem/rust-cache](https://github.com/Swatinem/rust-cache).
 
 It is as simple as adding a single step to your workflow:
 
@@ -1120,7 +1148,7 @@ toolchains, `RUSTFLAGS: -D warnings` remains an option, but changing compiler fl
 can trigger rebuilds. Keep them consistent between steps that should share build
 artifacts.
 
-### Switch To A Faster Github Actions Runner
+### Switch To A Faster GitHub Actions Runner
 
 ```diff
 - runs-on: ubuntu-latest
@@ -1130,7 +1158,7 @@ artifacts.
 Services like [Ubicloud](https://www.ubicloud.com/use-cases/github-actions),
 [BuildJet](https://buildjet.com/for-github-actions), or
 [RunsOn](https://github.com/runs-on/runs-on) provide you with faster workers for
-your Github Actions builds. Especially for Rust pipelines, the number of cores
+your GitHub Actions builds. Especially for Rust pipelines, the number of cores
 can have a significant big impact on compile times, so it might be worth a try.
 
 Here is an example from the [Facebook Folly](https://github.com/meta/folly)
@@ -1140,7 +1168,7 @@ potential of faster runners:
 ![facebook/folly build times](ubicloud-facebook-folly.svg)
 
 After signing up with the service, you only need to change the runner
-in your Github Actions workflow file.
+in your GitHub Actions workflow file.
 
 ## Faster Docker Builds
 
@@ -1194,7 +1222,7 @@ ENTRYPOINT ["/usr/local/bin/app"]
 ```
 
 [`cargo-chef`](https://github.com/LukeMathWalker/cargo-chef) can help speed up
-your continuous integration with Github Actions or your deployment process to Google
+your continuous integration with GitHub Actions or your deployment process to Google
 Cloud.
 
 ### Consider Earthly For Better Build Caching
