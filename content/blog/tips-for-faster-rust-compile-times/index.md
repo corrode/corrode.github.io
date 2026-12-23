@@ -1156,7 +1156,7 @@ artifacts.
 ```
 
 Services like [Ubicloud](https://www.ubicloud.com/use-cases/github-actions),
-[BuildJet](https://buildjet.com/for-github-actions), or
+[Depot](https://depot.dev/docs/github-actions/quickstart), or
 [RunsOn](https://github.com/runs-on/runs-on) provide you with faster workers for
 your GitHub Actions builds. Especially for Rust pipelines, the number of cores
 can have a significant big impact on compile times, so it might be worth a try.
